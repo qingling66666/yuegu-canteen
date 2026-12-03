@@ -63,12 +63,19 @@ h1{font-size:32px;margin:0 0 6px;letter-spacing:1px}
 .tabs{display:flex;gap:10px;margin-bottom:14px}
 .tab{padding:8px 24px;border-radius:6px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600;color:var(--sub)}
 .tab.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.toolbar{display:flex;gap:10px;margin-bottom:12px}
+.search-wrap{position:relative;flex:1}
+.search-wrap input{padding-left:36px}
+.search-ico{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--sub);font-size:18px;pointer-events:none}
+#dish-sort{width:auto;min-width:132px}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
 .chip{padding:5px 14px;border-radius:6px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:13px;color:var(--sub)}
 .chip.on{border-color:var(--accent);color:var(--accent);background:var(--accent-soft);font-weight:700}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(228px,1fr));gap:16px;counter-reset:dish}
 .card{background:var(--card);border:1px solid var(--line);border-top:2px solid #C9D8D2;border-radius:8px;overflow:hidden;cursor:pointer;box-shadow:var(--shadow);transition:.15s;position:relative;counter-increment:dish}
 .card::before{content:counter(dish,decimal-leading-zero);position:absolute;top:10px;left:10px;z-index:1;background:rgba(30,42,39,.78);color:#fff;font-size:10px;letter-spacing:1px;padding:3px 7px;border-radius:3px}
+.fav{position:absolute;top:8px;right:8px;z-index:2;width:30px;height:30px;border:0;border-radius:50%;background:rgba(255,255,255,.92);color:var(--sub);font-size:18px;line-height:1;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.fav.on{color:#B35643}
 .card:hover{border-color:#C9D8D2;box-shadow:0 14px 34px rgba(24,42,37,.1)}
 .card img{width:100%;height:140px;object-fit:cover;display:block;transition:transform .3s}
 .card:hover img{transform:scale(1.03)}
@@ -148,6 +155,8 @@ footer{border-top:1px solid var(--line);text-align:center;padding:20px;color:var
   .week .day{min-width:96px;flex:0 0 96px;padding:9px 4px}
   .tabs{gap:8px;margin-bottom:10px}
   .tab{flex:1;padding:9px 0}
+  .toolbar{flex-direction:column;gap:8px}
+  #dish-sort{width:100%}
   .chips{gap:6px;margin-bottom:14px}
   .chip{padding:6px 12px}
   .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -234,7 +243,7 @@ let db=load();
 db.menus=(db.menus||[]).filter(m=>DATES.includes(m.date)&&!isWeekend(m.date));
 if(!db.menus.length)db.menus=seedMenus();
 db.menus.forEach(m=>{m.status=m.status||'ok';m.tags=m.tags||[]});
-db.ratings=db.ratings||{};db.sgRatings=db.sgRatings||{};db.comments=db.comments||[];db.feedbacks=db.feedbacks||[];db.suggestions=db.suggestions||[];
+db.ratings=db.ratings||{};db.sgRatings=db.sgRatings||{};db.favorites=db.favorites||[];db.comments=db.comments||[];db.feedbacks=db.feedbacks||[];db.suggestions=db.suggestions||[];
 db.feedbacks.forEach(f=>{f.reply=f.reply||'';f.state=f.state||'待处理';f.kind=f.kind||'其他'});
 db.suggestions.forEach(s=>{s.state=s.state||'待评估'});
 if(!db.suggestions.length){db.suggestions=[{id:'seed_s1',name:'番茄牛腩',name2:'同学小美',text:'汤汁拌饭，不要太辣',time:now()},{id:'seed_s2',name:'椒盐鸡柳',name2:'李老师',text:'希望偶尔出现在晚餐窗口',time:now()}];db.sgRatings['seed_s1']={staff:4};}
@@ -243,7 +252,7 @@ let currentUser=null;try{currentUser=JSON.parse(sessionStorage.getItem('canteen_
 function defaultMeal(){const d=new Date(),t=d.getHours()*60+d.getMinutes();if(t>=720&&t<=780)return'lunch';if(t>=1080&&t<=1140)return'dinner';return t<780?'lunch':t<1080?'dinner':'lunch'}
 function mealNow(){const d=new Date(),t=d.getHours()*60+d.getMinutes();if(t>=720&&t<=780)return'lunch';if(t>=1080&&t<=1140)return'dinner';return null}
 function canRate(d){return !!d&&d.date<=DATES[0]&&d.status!=='soldout'}
-const ui={date:(isWeekend(DATES[0])?DATES.find(d=>!isWeekend(d)):DATES[0]),meal:defaultMeal(),cat:'全部'};
+const ui={date:(isWeekend(DATES[0])?DATES.find(d=>!isWeekend(d)):DATES[0]),meal:defaultMeal(),cat:'全部',q:'',sort:'default',high:false,mild:false,veg:false,fav:false};
 
 /* ---------- 天气（Open-Meteo 免密钥；失败时用冬季示例） ---------- */
 let weather=null;
@@ -280,21 +289,31 @@ function weekCards(){
   '<div class="muted">天气加载中…</div>';
 }
 function catClass(c){return c==='荤菜'?'cat-meat':c==='素菜'?'cat-veg':c==='汤品'?'cat-soup':c==='主食'?'cat-staple':''}
-function dishCard(d){const a=ratingInfo(d.id);return '<article class="card '+catClass(d.cat)+' '+(d.status==='soldout'?'soldout':'')+'" data-act="dish" data-val="'+esc(d.id)+'"><img src="'+pic(d)+'" alt="'+esc(d.name)+'" loading="lazy"><div class="card-b"><div class="row"><h3>'+esc(d.name)+'</h3><span class="tag '+catClass(d.cat)+'">'+esc(d.cat)+'</span></div>'+((d.tags||[]).length?'<div>'+d.tags.map(t=>'<span class="stag">'+esc(t)+'</span>').join('')+'</div>':'')+(d.status==='soldout'?'<div style="margin-top:6px"><span class="stag warn">已售罄</span></div>':d.status==='low'?'<div style="margin-top:6px"><span class="stag warn">库存紧张</span></div>':'')+'<div class="row" style="justify-content:flex-end;margin-top:6px"><span class="stars">'+starStr(a.avg)+' '+(a.count?a.avg.toFixed(1):'—')+'（'+a.count+' 人评分）</span></div><p class="hint">点开看看大家怎么说 →</p></div></article>'}
+function dishCard(d){const a=ratingInfo(d.id),fav=(db.favorites||[]).includes(d.id);return '<article class="card '+catClass(d.cat)+' '+(d.status==='soldout'?'soldout':'')+'" data-act="dish" data-val="'+esc(d.id)+'"><img src="'+pic(d)+'" alt="'+esc(d.name)+'" loading="lazy"><button class="fav '+(fav?'on':'')+'" data-act="fav" data-val="'+esc(d.id)+'" title="'+(fav?'取消收藏':'收藏这道菜')+'">'+(fav?'♥':'♡')+'</button><div class="card-b"><div class="row"><h3>'+esc(d.name)+'</h3><span class="tag '+catClass(d.cat)+'">'+esc(d.cat)+'</span></div>'+((d.tags||[]).length?'<div>'+d.tags.map(t=>'<span class="stag">'+esc(t)+'</span>').join('')+'</div>':'')+(d.status==='soldout'?'<div style="margin-top:6px"><span class="stag warn">已售罄</span></div>':d.status==='low'?'<div style="margin-top:6px"><span class="stag warn">库存紧张</span></div>':'')+'<div class="row" style="justify-content:flex-end;margin-top:6px"><span class="stars">'+starStr(a.avg)+' '+(a.count?a.avg.toFixed(1):'—')+'（'+a.count+' 人评分）</span></div><p class="hint">点开看看大家怎么说 →</p></div></article>'}
 function homeView(){
-  const list=db.menus.filter(m=>m.date===ui.date&&m.meal===ui.meal&&(ui.cat==='全部'||m.cat===ui.cat));
+  let list=db.menus.filter(m=>m.date===ui.date&&m.meal===ui.meal&&(ui.cat==='全部'||m.cat===ui.cat));
+  if(ui.q){const q=ui.q.toLowerCase();list=list.filter(d=>d.name.toLowerCase().includes(q)||(d.tags||[]).some(t=>String(t).toLowerCase().includes(q)))}
+  if(ui.high)list=list.filter(d=>ratingInfo(d.id).avg>=4);
+  if(ui.mild)list=list.filter(d=>!(d.tags||[]).some(t=>/辣/.test(String(t))));
+  if(ui.veg)list=list.filter(d=>d.cat==='素菜'||(d.tags||[]).includes('素食'));
+  if(ui.fav)list=list.filter(d=>(db.favorites||[]).includes(d.id));
+  if(ui.sort==='rating')list.sort((a,b)=>ratingInfo(b.id).avg-ratingInfo(a.id).avg);
   const dayList=db.menus.filter(m=>m.date===ui.date&&m.meal===ui.meal);
   const scored=dayList.map(d=>ratingInfo(d.id)).filter(a=>a.count);
   const avg=scored.length?scored.reduce((s,a)=>s+a.avg,0)/scored.length:0;
   const commentCount=db.comments.filter(c=>dayList.some(d=>d.id===c.dishId)).length;
   const feature=dayList.find(d=>d.cat==='汤品')||dayList[0];
+  const filtered=!!(ui.q||ui.sort!=='default'||ui.high||ui.mild||ui.veg||ui.fav);
+  const filters=[['high','高分 ≥4'],['mild','不辣'],['veg','素食'],['fav','只看收藏']];
   return '<main class="wrap"><div class="hero"><div><span class="eyebrow">TODAY · CAMPUS CANTEEN</span><h1>悦谷学习社区</h1><p class="sub">'+dateLabel(DATES[0])+' · 冬季 · 今日菜单已更新 · '+(mealNow()?'<span class="dot ok"></span>正在供餐':'<span class="dot"></span>当前非供餐时间，可看菜单预告')+'</p></div><p class="sub">'+dateLabel(ui.date)+' · '+MEALS[ui.meal]+'</p></div>'+
   '<div class="stats"><div><b>'+dayList.length+'</b><span>本餐菜品</span></div><div><b>'+(avg?avg.toFixed(1):'—')+'</b><span>平均评分</span></div><div><b>'+commentCount+'</b><span>真实评价</span></div><div><b>'+(db.feedbacks.length+db.suggestions.length)+'</b><span>意见与投稿</span></div></div>'+
   '<div class="winter">'+(feature?'<img src="'+pic(feature)+'" alt="">':'')+'<div class="wtxt"><b>冬日暖胃推荐</b><span>'+(feature?esc(feature.name)+' · 天冷了，先来碗热汤吧':'天冷了，先来碗热汤吧')+'</span></div><button class="btn ghost sm" data-act="soup">查看汤品 →</button></div>'+
   '<p class="sec-title">接下来一周 · 日期与天气 <span class="muted" style="font-weight:400">（佛山，点击日期看当天菜单）</span></p><div class="week" id="week-strip">'+weekCards()+'</div>'+
   '<div class="tabs">'+Object.keys(MEALS).map(k=>'<button class="tab '+(ui.meal===k?'on':'')+'" data-act="meal" data-val="'+k+'">'+MEALS[k]+'</button>').join('')+'</div>'+
   '<div class="chips">'+CATS.map(c=>'<button class="chip '+(ui.cat===c?'on':'')+'" data-act="cat" data-val="'+c+'">'+c+'</button>').join('')+'</div>'+
-  (isWeekend(ui.date)?'<div class="empty">周末不供餐<br><span class="muted">请选择上方工作日查看菜单</span></div>':(list.length?'<div class="grid">'+list.map(dishCard).join('')+'</div>':'<div class="empty">这顿饭这个分类还没有菜，换个分类或餐次看看</div>'))+'</main>';
+  '<div class="toolbar"><div class="search-wrap"><span class="search-ico">⌕</span><input id="dish-search" type="search" placeholder="搜菜名或标签，比如：番茄、素食" value="'+esc(ui.q)+'"></div><select id="dish-sort"><option value="default" '+(ui.sort==='default'?'selected':'')+'>默认顺序</option><option value="rating" '+(ui.sort==='rating'?'selected':'')+'>评分最高优先</option></select></div>'+
+  '<div class="chips">'+filters.map(f=>'<button class="chip '+(ui[f[0]]?'on':'')+'" data-act="filter" data-val="'+f[0]+'">'+f[1]+'</button>').join('')+(filtered?'<button class="chip" data-act="clear-filters">清除筛选</button>':'')+'</div>'+
+  (isWeekend(ui.date)?'<div class="empty">周末不供餐<br><span class="muted">请选择上方工作日查看菜单</span></div>':(list.length?'<div class="grid">'+list.map(dishCard).join('')+'</div>':'<div class="empty">'+(filtered?'没有找到符合条件的菜，换个关键词或清除筛选':'这顿饭这个分类还没有菜，换个分类或餐次看看')+'</div>'))+'</main>';
 }
 function dishView(id){
   const d=db.menus.find(x=>x.id===id);
@@ -358,6 +377,9 @@ document.addEventListener('click',e=>{
   else if(a==='meal'){ui.meal=v;render()}
   else if(a==='cat'){ui.cat=v;render()}
   else if(a==='soup'){ui.cat='汤品';render()}
+  else if(a==='filter'){ui[v]=!ui[v];render()}
+  else if(a==='clear-filters'){ui.q='';ui.sort='default';ui.high=ui.mild=ui.veg=ui.fav=false;render()}
+  else if(a==='fav'){const arr=db.favorites||[],i=arr.indexOf(v);if(i>=0){arr.splice(i,1);toast('已取消收藏')}else{arr.push(v);toast('已收藏这道菜')}save();render()}
   else if(a==='dish'){location.hash='#/dish/'+encodeURIComponent(v)}
   else if(a==='back'){location.hash='#/'}
   else if(a==='login'){loginModal()}
@@ -404,6 +426,16 @@ document.addEventListener('click',e=>{
     let n=0;src.forEach(m=>{if(db.menus.some(x=>x.date===ui.date&&x.meal===ui.meal&&x.name===m.name))return;db.menus.push(Object.assign({},m,{id:'copy_'+Date.now()+'_'+(n++),date:ui.date}));});
     save();render();toast('已复制 '+n+' 道菜');
   }
+});
+document.addEventListener('input',e=>{
+  if(e.target.id==='dish-search'){
+    ui.q=e.target.value.trim();render();
+    const el=document.getElementById('dish-search');
+    if(el){el.focus();el.setSelectionRange(el.value.length,el.value.length)}
+  }
+});
+document.addEventListener('change',e=>{
+  if(e.target.id==='dish-sort'){ui.sort=e.target.value;render()}
 });
 document.addEventListener('submit',e=>{
   e.preventDefault();const f=e.target,d=new FormData(f);
