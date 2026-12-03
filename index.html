@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>悦谷学习社区 · 校园食堂</title>
+<style>
+:root{
+  --bg:#F3F5F3; --card:#FFFFFF; --ink:#1E2A27; --sub:#66736F;
+  --accent:#2F6B5F; --accent-dark:#235449; --accent-soft:#E8F1EE;
+  --gold:#A98545; --line:#E0E7E3; --shadow:0 10px 30px rgba(24,42,37,.06);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif}
+h1,h2,h3{font-family:"Noto Serif SC","Songti SC","SimSun",serif;font-weight:700}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+.hd{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.hd-in{height:70px;display:flex;align-items:center;gap:30px}
+.logo{display:flex;flex-direction:column;line-height:1.15;white-space:nowrap;color:var(--ink)}
+.logo b{font-size:18px;letter-spacing:2px;font-family:"Noto Serif SC","Songti SC",serif}
+.logo small{font-size:9px;letter-spacing:2.4px;color:var(--sub);margin-top:3px}
+nav{display:flex;gap:26px;flex:1}
+nav a{color:var(--sub);font-weight:600;padding:8px 2px;border-bottom:2px solid transparent;letter-spacing:.5px}
+nav a.on,nav a:hover{color:var(--accent);border-color:var(--accent)}
+.user-area{display:flex;align-items:center;gap:12px;font-size:13px;color:var(--sub)}
+.btn{border:1px solid var(--accent);border-radius:6px;padding:9px 18px;background:var(--accent);color:#fff;font-weight:600;cursor:pointer;font-size:14px;letter-spacing:.5px;transition:.15s}
+.btn:hover{background:var(--accent-dark)}
+.btn.ghost{background:transparent;color:var(--accent)}
+.btn.ghost:hover{background:var(--accent-soft)}
+.btn.gray{background:#EEF2F0;color:var(--ink);border-color:#DCE4E0}
+.btn.sm{padding:6px 12px;font-size:13px}
+main{padding:30px 0 64px;min-height:70vh}
+.hero{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:18px;padding:20px 22px;background:linear-gradient(120deg,#FFFFFF,#F7FAF8);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow)}
+h1{font-size:32px;margin:0 0 6px;letter-spacing:1px}
+.sub{color:var(--sub);margin:0;font-size:14px}
+.eyebrow{display:inline-block;font-size:10px;letter-spacing:2.4px;color:var(--accent);font-weight:700;margin-bottom:6px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:0 0 20px}
+.stats>div{background:var(--card);border:1px solid var(--line);border-left:2px solid var(--accent);border-radius:6px;padding:12px 16px;box-shadow:var(--shadow)}
+.stats b{display:block;font-family:"Noto Serif SC","Songti SC",serif;font-size:22px;line-height:1.2;color:var(--ink)}
+.stats span{display:block;font-size:11px;color:var(--sub);letter-spacing:.5px;margin-top:2px}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#9AA6A2;margin-right:6px;vertical-align:middle}
+.dot.ok{background:#4B8B6F}
+.winter{background:linear-gradient(100deg,#E9F1ED,#FAF8F4);border:1px solid #DCE6E1;border-left:3px solid var(--accent);border-radius:8px;padding:13px 18px;margin-bottom:22px;display:flex;justify-content:space-between;align-items:center;gap:14px;font-size:14px}
+.winter img{width:56px;height:56px;object-fit:cover;border-radius:6px;border:1px solid var(--line);flex:0 0 auto}
+.winter .wtxt{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+.winter .wtxt span{color:var(--sub);font-size:13px}
+.winter b{color:var(--accent-dark)}
+.sec-title{font-family:inherit;font-weight:700;font-size:15px;margin:0 0 10px;letter-spacing:.5px;display:flex;align-items:center;gap:10px}
+.sec-title::after{content:"";flex:1;height:1px;background:var(--line)}
+.sec-title .muted{white-space:nowrap}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:9px;margin-bottom:26px}
+.day{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:11px 6px;text-align:center;cursor:pointer;transition:.15s}
+.day:hover{border-color:var(--accent)}
+.day.on{border-color:var(--accent);background:var(--accent-soft);box-shadow:none}
+.day.off{opacity:.62;background:#EFF2F0}
+.day.off .t{color:#929E99}
+.day .d1{font-size:12px;color:var(--sub)}
+.day .d2{font-size:14px;font-weight:800;margin:2px 0}
+.day .ico{font-size:18px;color:var(--accent-dark);font-family:Georgia,serif}
+.day .t{font-size:12px;color:var(--sub)}
+.day .today{color:var(--accent);font-weight:800}
+.tabs{display:flex;gap:10px;margin-bottom:14px}
+.tab{padding:8px 24px;border-radius:6px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600;color:var(--sub)}
+.tab.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.chip{padding:5px 14px;border-radius:6px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:13px;color:var(--sub)}
+.chip.on{border-color:var(--accent);color:var(--accent);background:var(--accent-soft);font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(228px,1fr));gap:16px;counter-reset:dish}
+.card{background:var(--card);border:1px solid var(--line);border-top:2px solid #C9D8D2;border-radius:8px;overflow:hidden;cursor:pointer;box-shadow:var(--shadow);transition:.15s;position:relative;counter-increment:dish}
+.card::before{content:counter(dish,decimal-leading-zero);position:absolute;top:10px;left:10px;z-index:1;background:rgba(30,42,39,.78);color:#fff;font-size:10px;letter-spacing:1px;padding:3px 7px;border-radius:3px}
+.card:hover{border-color:#C9D8D2;box-shadow:0 14px 34px rgba(24,42,37,.1)}
+.card img{width:100%;height:140px;object-fit:cover;display:block;transition:transform .3s}
+.card:hover img{transform:scale(1.03)}
+.card.cat-meat{border-top-color:#B56A4A}
+.card.cat-veg{border-top-color:#5E8A62}
+.card.cat-soup{border-top-color:#A98545}
+.card.cat-staple{border-top-color:#6B7F9A}
+.card-b{padding:12px 14px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+h3{margin:0;font-size:17px}
+.tag{background:var(--accent-soft);color:var(--accent-dark);border-radius:4px;padding:2px 8px;font-size:11px;white-space:nowrap}
+.tag.cat-meat{background:#F7EAE4;color:#9B563A}
+.tag.cat-veg{background:#E6F0E7;color:#4E7A56}
+.tag.cat-soup{background:#F5EFE2;color:#8A6C32}
+.tag.cat-staple{background:#E9EEF4;color:#5B718A}
+.stag{display:inline-block;background:#EEF2F0;color:#5C6B66;border-radius:4px;padding:2px 7px;font-size:11px;margin-left:4px;white-space:nowrap}
+.stag.warn{background:#F9EAE6;color:#B35643}
+.stag.ok{background:#E5F0EA;color:#3E735A}
+.stag.info{background:#E9EEF2;color:#526A7A}
+.card.soldout img{filter:grayscale(1);opacity:.5}
+.reply{background:#F4F8F6;border-left:2px solid var(--accent);padding:8px 10px;border-radius:4px;margin-top:8px;font-size:13px}
+.stars{color:var(--gold);font-size:12px;white-space:nowrap}
+.hint{color:var(--sub);font-size:12px;margin:8px 0 0}
+.empty{text-align:center;color:var(--sub);padding:54px 10px;background:var(--card);border:1px dashed var(--line);border-radius:8px}
+.detail{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:22px;box-shadow:var(--shadow)}
+.detail img{width:100%;border-radius:6px;display:block}
+.big-star{font-size:30px;color:var(--gold);letter-spacing:4px}
+.starbtn{border:0;background:none;font-size:30px;color:#C9D1CD;cursor:pointer;padding:0 3px;line-height:1}
+.starbtn.lit{color:var(--gold)}
+.starbtn.sm{font-size:21px}
+.box{background:#FAFBFA;border:1px solid var(--line);border-radius:6px;padding:14px;margin-top:14px}
+textarea,input,select{width:100%;border:1px solid var(--line);border-radius:6px;padding:10px 12px;font:inherit;background:#fff;color:var(--ink)}
+textarea{resize:vertical;min-height:80px}
+label{display:block;font-weight:700;font-size:13px;margin:12px 0 6px}
+.muted{color:var(--sub);font-size:12px}
+.check{display:flex;align-items:center;gap:7px;margin:10px 0;font-size:13px;color:var(--sub)}
+.check input{width:auto}
+.item{border-bottom:1px solid var(--line);padding:12px 0}
+.item:last-child{border-bottom:0}
+.item .meta{font-size:12px;color:var(--sub);display:flex;justify-content:space-between}
+.item p{margin:5px 0 0;white-space:pre-wrap;word-break:break-all}
+.back{display:inline-block;color:var(--sub);font-size:13px;margin-bottom:14px;cursor:pointer}
+.form{max-width:620px}
+.actions{display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap}
+#modal-root:empty{display:none}
+.mask{position:fixed;inset:0;background:rgba(21,33,30,.5);z-index:50;display:flex;align-items:center;justify-content:center;padding:20px}
+.modal{background:#fff;border-radius:10px;padding:28px;width:min(420px,100%);box-shadow:0 24px 70px rgba(0,0,0,.22)}
+.modal h2{margin:0 0 6px}
+.modal .x{float:right;cursor:pointer;color:var(--sub);font-size:20px;line-height:1}
+.demo{margin-top:14px;padding-top:14px;border-top:1px dashed var(--line);font-size:12px;color:var(--sub)}
+.demo button{margin-right:8px;margin-top:6px}
+#toast{position:fixed;left:50%;bottom:32px;transform:translate(-50%,20px);background:var(--ink);color:#fff;padding:11px 20px;border-radius:6px;opacity:0;pointer-events:none;transition:.25s;z-index:80;font-size:14px}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+footer{border-top:1px solid var(--line);text-align:center;padding:20px;color:var(--sub);font-size:12px;letter-spacing:.3px}
+@media(max-width:760px){
+  .wrap{padding:0 14px}
+  .hd-in{height:auto;min-height:64px;flex-wrap:wrap;gap:8px 14px;padding:10px 0}
+  .logo small{display:none}
+  .logo b{font-size:16px}
+  nav{order:3;flex:1 0 100%;gap:20px;overflow-x:auto;padding-bottom:2px}
+  nav a{white-space:nowrap;padding:6px 0}
+  .user-area{margin-left:auto;gap:8px}
+  main{padding:22px 0 48px}
+  .hero{flex-direction:column;align-items:flex-start;gap:6px;margin-bottom:14px;padding:16px}
+  .stats{grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:16px}
+  .stats>div{padding:10px 12px}
+  .stats b{font-size:19px}
+  h1{font-size:24px}
+  .sub{font-size:12px}
+  .winter{padding:11px 12px;gap:10px;align-items:flex-start}
+  .winter span{font-size:13px}
+  .winter img{width:48px;height:48px}
+  .winter .btn{flex:0 0 auto;white-space:nowrap}
+  .sec-title .muted{white-space:normal;font-size:11px}
+  .week{display:flex;overflow-x:auto;grid-template-columns:none;padding-bottom:6px;margin-bottom:20px;gap:8px}
+  .week .day{min-width:96px;flex:0 0 96px;padding:9px 4px}
+  .tabs{gap:8px;margin-bottom:10px}
+  .tab{flex:1;padding:9px 0}
+  .chips{gap:6px;margin-bottom:14px}
+  .chip{padding:6px 12px}
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .card img{height:112px}
+  .card-b{padding:10px}
+  .card h3{font-size:14px}
+  .tag,.stag{font-size:10px;padding:2px 6px}
+  .stars{font-size:10px}
+  .hint{font-size:11px}
+  .detail{grid-template-columns:1fr;gap:14px}
+  .panel{padding:14px}
+  h2{font-size:19px}
+  .big-star{font-size:26px}
+  .starbtn{font-size:27px}
+  .starbtn.sm{font-size:20px}
+  .box{padding:12px}
+  textarea,input,select{font-size:16px}
+  .item .meta{flex-wrap:wrap;gap:4px}
+  .reply{font-size:12px}
+  .modal{padding:22px}
+  #toast{width:max-content;max-width:90vw;text-align:center}
+  footer{padding:16px 14px;line-height:1.8}
+}
+@media(max-width:420px){
+  .grid{grid-template-columns:1fr}
+  .card img{height:150px}
+  .winter{flex-direction:column}
+  .winter .btn{width:100%}
+  .hd-in{gap:6px 10px}
+  nav{gap:16px}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="modal-root"></div>
+<div id="toast"></div>
+<script>
+/* ---------- 基础数据 ---------- */
+const KEY='canteen_site_v1';
+const DEMO_USERS={
+  student:{id:'student',name:'学生用户',role:'user'},
+  staff:{id:'staff',name:'食堂管理员',role:'staff'}
+};
+const CATS=['全部','荤菜','素菜','汤品','主食'];
+const MEALS={lunch:'午餐',dinner:'晚餐'};
+const STATUS={ok:'充足',low:'紧张',soldout:'已售罄'};
+const SPICE=['不辣','微辣','中辣','特辣'];
+const ALLERGENS=['花生','海鲜','乳制品','麸质','蛋类','素食'];
+function ymd(d){const p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
+const NOW=new Date();NOW.setHours(12,0,0,0);
+const DATES=Array.from({length:7},(_,i)=>{const x=new Date(NOW);x.setDate(x.getDate()+i);return ymd(x)});
+function dateLabel(s){const d=new Date(s+'T12:00:00');const w=['周日','周一','周二','周三','周四','周五','周六'][d.getDay()];return (d.getMonth()+1)+'月'+d.getDate()+'日 '+w}
+function isWeekend(s){const w=new Date(s+'T12:00:00').getDay();return w===0||w===6}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+const DISH_PICS=['images/dish01.jpg','images/dish02.jpg','images/dish03.jpg','images/dish04.jpg','images/dish05.jpg','images/dish06.jpg','images/dish07.jpg','images/dish08.jpg','images/dish09.jpg','images/dish10.jpg','images/dish11.jpg','images/dish12.jpg','images/dish13.jpg','images/dish14.jpg','images/dish15.jpg','images/dish16.jpg'];
+function hashStr(s){let h=0;s=String(s||'x');for(let i=0;i<s.length;i++){h=(h*31+s.charCodeAt(i))|0}return Math.abs(h)}
+function pic(d){if(d&&typeof d==='object')return d.img||DISH_PICS[hashStr(d.id||d.name)%DISH_PICS.length];return DISH_PICS[hashStr(d)%DISH_PICS.length]}
+
+const LUNCH=[['番茄牛腩',28,'荤菜'],['红烧鸡腿',22,'荤菜'],['清炒白菜',8,'素菜'],['萝卜排骨汤',12,'汤品'],['米饭',2,'主食']];
+const DINNER=[['羊肉炖萝卜',32,'荤菜'],['香煎带鱼',26,'荤菜'],['蒜蓉菠菜',9,'素菜'],['紫菜蛋花汤',6,'汤品'],['红薯粥',5,'主食']];
+const EXTRA=[['砂锅豆腐',18,'荤菜'],['香菇青菜',10,'素菜'],['玉米排骨汤',14,'汤品'],['葱油拌面',9,'主食'],['麻辣香锅',30,'荤菜'],['南瓜小米粥',6,'主食']];
+function seedMenus(){
+  const out=[];
+  DATES.forEach((date,di)=>{
+    if(isWeekend(date))return;
+    ['lunch','dinner'].forEach((meal,mi)=>{
+      const base=meal==='lunch'?LUNCH:DINNER;
+      base.forEach((it,i)=>{
+        const use=(di%3===1&&i===0)?EXTRA[(di+mi)%EXTRA.length]:it;
+        const tags=[];
+        if(/麻辣|香锅|鸡柳/.test(use[0]))tags.push('特辣');
+        if(/带鱼/.test(use[0]))tags.push('含海鲜');
+        if(/蛋花/.test(use[0]))tags.push('含蛋类');
+        if(/白菜|菠菜|青菜|香菇/.test(use[0]))tags.push('素食');
+        out.push({id:date+'_'+meal+'_'+i,date:date,meal:meal,name:use[0],cat:use[2],img:DISH_PICS[(di*3+mi*5+i)%DISH_PICS.length],status:'ok',tags:tags,desc:'冬日暖心推荐'});
+      });
+    });
+  });
+  return out;
+}
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return{}}}
+let db=load();
+db.menus=(db.menus||[]).filter(m=>DATES.includes(m.date)&&!isWeekend(m.date));
+if(!db.menus.length)db.menus=seedMenus();
+db.menus.forEach(m=>{m.status=m.status||'ok';m.tags=m.tags||[]});
+db.ratings=db.ratings||{};db.sgRatings=db.sgRatings||{};db.comments=db.comments||[];db.feedbacks=db.feedbacks||[];db.suggestions=db.suggestions||[];
+db.feedbacks.forEach(f=>{f.reply=f.reply||'';f.state=f.state||'待处理';f.kind=f.kind||'其他'});
+db.suggestions.forEach(s=>{s.state=s.state||'待评估'});
+if(!db.suggestions.length){db.suggestions=[{id:'seed_s1',name:'番茄牛腩',name2:'同学小美',text:'汤汁拌饭，不要太辣',time:now()},{id:'seed_s2',name:'椒盐鸡柳',name2:'李老师',text:'希望偶尔出现在晚餐窗口',time:now()}];db.sgRatings['seed_s1']={staff:4};}
+function save(){localStorage.setItem(KEY,JSON.stringify(db))}
+let currentUser=null;try{currentUser=JSON.parse(sessionStorage.getItem('canteen_user')||'null')}catch(e){}
+function defaultMeal(){const d=new Date(),t=d.getHours()*60+d.getMinutes();if(t>=720&&t<=780)return'lunch';if(t>=1080&&t<=1140)return'dinner';return t<780?'lunch':t<1080?'dinner':'lunch'}
+function mealNow(){const d=new Date(),t=d.getHours()*60+d.getMinutes();if(t>=720&&t<=780)return'lunch';if(t>=1080&&t<=1140)return'dinner';return null}
+function canRate(d){return !!d&&d.date<=DATES[0]&&d.status!=='soldout'}
+const ui={date:(isWeekend(DATES[0])?DATES.find(d=>!isWeekend(d)):DATES[0]),meal:defaultMeal(),cat:'全部'};
+
+/* ---------- 天气（Open-Meteo 免密钥；失败时用冬季示例） ---------- */
+let weather=null;
+const WCODE={0:['☀','晴'],1:['◐','多云'],2:['◑','多云'],3:['☁','阴'],45:['≋','雾'],48:['≋','雾'],51:['·','小雨'],53:['·','小雨'],55:['☂','中雨'],61:['☂','雨'],63:['☂','雨'],65:['☂','大雨'],71:['❄','小雪'],73:['❄','中雪'],75:['❄','大雪'],77:['❄','雪'],80:['☂','阵雨'],81:['☂','阵雨'],82:['☂','暴雨'],85:['❄','阵雪'],86:['❄','阵雪'],95:['☂','雷阵雨']};
+async function getWeather(){
+  try{
+    const url='https://api.open-meteo.com/v1/forecast?latitude=23.0218&longitude=113.1214&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=Asia%2FShanghai&forecast_days=7';
+    const r=await fetch(url);if(!r.ok)throw new Error('net');const j=await r.json();
+    weather=DATES.map((d,i)=>({date:d,code:j.daily.weather_code[i],max:Math.round(j.daily.temperature_2m_max[i]),min:Math.round(j.daily.temperature_2m_min[i])}));
+  }catch(e){
+    const c=[0,2,3,51,0,45,2],hi=[18,17,15,13,19,16,17],lo=[10,11,9,8,11,10,10];
+    weather=DATES.map((d,i)=>({date:d,code:c[i],max:hi[i],min:lo[i],demo:true}));
+  }
+  const el=document.getElementById('week-strip');if(el)el.innerHTML=weekCards();
+}
+function wInfo(code){return WCODE[code]||['·','—']}
+
+/* ---------- 视图 ---------- */
+function header(){
+  const active=location.hash||'#/';
+  const links=[['#/','首页'],['#/feedback','意见箱'],['#/suggest','菜品投稿']];
+  if(currentUser&&currentUser.role==='staff')links.push(['#/admin','菜单管理']);
+  return '<header class="hd"><div class="wrap hd-in"><a class="logo" href="#/"><b>悦谷学习社区</b><small>CANTEEN SERVICE</small></a><nav>'+
+    links.map(l=>'<a href="'+l[0]+'" class="'+(active===l[0]?'on':'')+'">'+l[1]+'</a>').join('')+
+    '</nav><div class="user-area">'+
+    (currentUser?'<span>'+esc(currentUser.name)+(currentUser.role==='staff'?' · 工作人员':'')+'</span><button class="btn gray sm" data-act="logout">退出</button>':'<button class="btn ghost sm" data-act="login">登录</button>')+
+    '</div></div></header>';
+}
+function ratingInfo(id){const r=db.ratings[id]||{},v=Object.values(r);return{count:v.length,avg:v.length?v.reduce((a,b)=>a+b,0)/v.length:0}}
+function sgRatingInfo(id){const r=db.sgRatings[id]||{},v=Object.values(r);return{count:v.length,avg:v.length?v.reduce((a,b)=>a+b,0)/v.length:0}}
+function starStr(n){const k=Math.round(n);return '★'.repeat(k)+'☆'.repeat(5-k)}
+function weekCards(){
+  return weather?weather.map((w,i)=>{const inf=wInfo(w.code),off=isWeekend(w.date);return '<div class="day '+(off?'off ':'')+(ui.date===w.date?'on':'')+'" data-act="date" data-val="'+w.date+'"><div class="d1">'+(off?'<span>周末休</span>':(i===0?'<span class="today">今天</span>':['周日','周一','周二','周三','周四','周五','周六'][new Date(w.date+'T12:00:00').getDay()]))+'</div><div class="d2">'+(+w.date.slice(5,7))+'/'+(+w.date.slice(8))+'</div><div class="ico">'+inf[0]+'</div><div class="t">'+w.max+'° / '+w.min+'° '+inf[1]+'</div></div>'}).join(''):
+  '<div class="muted">天气加载中…</div>';
+}
+function catClass(c){return c==='荤菜'?'cat-meat':c==='素菜'?'cat-veg':c==='汤品'?'cat-soup':c==='主食'?'cat-staple':''}
+function dishCard(d){const a=ratingInfo(d.id);return '<article class="card '+catClass(d.cat)+' '+(d.status==='soldout'?'soldout':'')+'" data-act="dish" data-val="'+esc(d.id)+'"><img src="'+pic(d)+'" alt="'+esc(d.name)+'" loading="lazy"><div class="card-b"><div class="row"><h3>'+esc(d.name)+'</h3><span class="tag '+catClass(d.cat)+'">'+esc(d.cat)+'</span></div>'+((d.tags||[]).length?'<div>'+d.tags.map(t=>'<span class="stag">'+esc(t)+'</span>').join('')+'</div>':'')+(d.status==='soldout'?'<div style="margin-top:6px"><span class="stag warn">已售罄</span></div>':d.status==='low'?'<div style="margin-top:6px"><span class="stag warn">库存紧张</span></div>':'')+'<div class="row" style="justify-content:flex-end;margin-top:6px"><span class="stars">'+starStr(a.avg)+' '+(a.count?a.avg.toFixed(1):'—')+'（'+a.count+' 人评分）</span></div><p class="hint">点开看看大家怎么说 →</p></div></article>'}
+function homeView(){
+  const list=db.menus.filter(m=>m.date===ui.date&&m.meal===ui.meal&&(ui.cat==='全部'||m.cat===ui.cat));
+  const dayList=db.menus.filter(m=>m.date===ui.date&&m.meal===ui.meal);
+  const scored=dayList.map(d=>ratingInfo(d.id)).filter(a=>a.count);
+  const avg=scored.length?scored.reduce((s,a)=>s+a.avg,0)/scored.length:0;
+  const commentCount=db.comments.filter(c=>dayList.some(d=>d.id===c.dishId)).length;
+  const feature=dayList.find(d=>d.cat==='汤品')||dayList[0];
+  return '<main class="wrap"><div class="hero"><div><span class="eyebrow">TODAY · CAMPUS CANTEEN</span><h1>悦谷学习社区</h1><p class="sub">'+dateLabel(DATES[0])+' · 冬季 · 今日菜单已更新 · '+(mealNow()?'<span class="dot ok"></span>正在供餐':'<span class="dot"></span>当前非供餐时间，可看菜单预告')+'</p></div><p class="sub">'+dateLabel(ui.date)+' · '+MEALS[ui.meal]+'</p></div>'+
+  '<div class="stats"><div><b>'+dayList.length+'</b><span>本餐菜品</span></div><div><b>'+(avg?avg.toFixed(1):'—')+'</b><span>平均评分</span></div><div><b>'+commentCount+'</b><span>真实评价</span></div><div><b>'+(db.feedbacks.length+db.suggestions.length)+'</b><span>意见与投稿</span></div></div>'+
+  '<div class="winter">'+(feature?'<img src="'+pic(feature)+'" alt="">':'')+'<div class="wtxt"><b>冬日暖胃推荐</b><span>'+(feature?esc(feature.name)+' · 天冷了，先来碗热汤吧':'天冷了，先来碗热汤吧')+'</span></div><button class="btn ghost sm" data-act="soup">查看汤品 →</button></div>'+
+  '<p class="sec-title">接下来一周 · 日期与天气 <span class="muted" style="font-weight:400">（佛山，点击日期看当天菜单）</span></p><div class="week" id="week-strip">'+weekCards()+'</div>'+
+  '<div class="tabs">'+Object.keys(MEALS).map(k=>'<button class="tab '+(ui.meal===k?'on':'')+'" data-act="meal" data-val="'+k+'">'+MEALS[k]+'</button>').join('')+'</div>'+
+  '<div class="chips">'+CATS.map(c=>'<button class="chip '+(ui.cat===c?'on':'')+'" data-act="cat" data-val="'+c+'">'+c+'</button>').join('')+'</div>'+
+  (isWeekend(ui.date)?'<div class="empty">周末不供餐<br><span class="muted">请选择上方工作日查看菜单</span></div>':(list.length?'<div class="grid">'+list.map(dishCard).join('')+'</div>':'<div class="empty">这顿饭这个分类还没有菜，换个分类或餐次看看</div>'))+'</main>';
+}
+function dishView(id){
+  const d=db.menus.find(x=>x.id===id);
+  if(!d)return '<main class="wrap"><div class="empty">这道菜暂时找不到了</div></main>';
+  const a=ratingInfo(id),mine=currentUser?(db.ratings[id]||{})[currentUser.id]:0;
+  const list=db.comments.filter(c=>c.dishId===id).slice().reverse();
+  const can=canRate(d);
+  const stat=d.status==='soldout'?' · 已售罄':d.status==='low'?' · 库存紧张':'';
+  return '<main class="wrap"><span class="back" data-act="back">← 返回菜单</span><div class="detail">'+
+  '<section class="panel"><img src="'+pic(d)+'" alt="'+esc(d.name)+'"><h2 style="margin:14px 0 4px">'+esc(d.name)+'</h2><p class="muted">'+dateLabel(d.date)+' · '+MEALS[d.meal]+' · '+esc(d.cat)+esc(stat)+'</p>'+
+  ((d.tags||[]).length?'<p>'+d.tags.map(t=>'<span class="stag">'+esc(t)+'</span>').join('')+'</p>':'')+
+  '<div class="row" style="margin-top:8px"><span class="big-star">'+starStr(a.avg)+'</span></div><p class="muted">平均分 '+(a.count?a.avg.toFixed(1):'暂无')+' · '+a.count+' 人评分</p>'+
+  (can?'<div class="box"><b>给这道菜打个分</b><p class="muted">1 星 = 不太行，5 星 = 超好吃'+(mine?' · 你给了 '+mine+' 星，点星星可以修改':'')+'</p><div>'+[1,2,3,4,5].map(n=>'<button class="starbtn '+((mine||0)>=n?'lit':'')+'" data-act="rate" data-val="'+n+'" data-id="'+esc(id)+'">★</button>').join('')+'</div></div>':'<div class="box"><b>暂时不能评价</b><p class="muted">'+(d.date>DATES[0]?'这是未来菜单预告，开餐后才能打分和评论。':'这道菜今天已售罄，没吃到就不评价啦。')+'</p></div>')+'</section>'+
+  '<section class="panel"><h2 style="margin:0 0 10px">大家怎么说（'+list.length+'）</h2>'+
+  (can?'<form id="cmt-form" data-id="'+esc(id)+'"><textarea name="text" placeholder="说说这道菜怎么样吧～比如：量足、味道刚好" maxlength="200" required></textarea><label class="check"><input type="checkbox" name="anon"> 匿名评论（不显示昵称，但仍需登录）</label><button class="btn" type="submit">发表评论</button></form>':'<p class="muted">这道菜现在不能评论。</p>')+
+  '<div style="margin-top:16px">'+(list.length?list.map(c=>'<div class="item"><div class="meta"><b>'+esc(c.name)+'</b><span>'+esc(c.time)+'</span></div><p>'+esc(c.text)+'</p></div>').join(''):'<div class="empty" style="padding:30px">还没有人评论，来当第一个吧</div>')+'</div></section></div></main>';
+}
+function feedbackView(){
+  const list=db.feedbacks.slice().reverse(),isStaff=currentUser&&currentUser.role==='staff';
+  return '<main class="wrap"><h1>意见箱</h1><p class="sub" style="margin-bottom:22px">食堂哪里还能做得更好？说出来，我们认真看</p><div class="detail">'+
+  '<section class="panel form"><h2 style="margin-top:0">写下你的想法</h2><form id="fb-form"><label>分类</label><select name="kind">'+['菜品','服务','卫生','排队','其他'].map(k=>'<option>'+k+'</option>').join('')+'</select><label>你的想法</label><textarea name="text" placeholder="比如：希望多开一个窗口、打饭速度能快一点……" maxlength="300" required></textarea><label class="check"><input type="checkbox" name="anon"> 匿名提交（不显示昵称）</label><button class="btn" type="submit">提交意见</button></form></section>'+
+  '<section class="panel"><h2 style="margin-top:0">大家的留言（'+list.length+'）</h2>'+(list.length?list.map(f=>'<div class="item"><div class="meta"><b>'+esc(f.name)+' <span class="stag info">'+esc(f.kind)+'</span> <span class="stag '+(f.state==='已回复'?'ok':'warn')+'">'+esc(f.state)+'</span></b><span>'+esc(f.time)+'</span></div><p>'+esc(f.text)+'</p>'+(f.reply?'<div class="reply">食堂回复：'+esc(f.reply)+'</div>':'')+(isStaff?'<div style="margin-top:8px"><input id="reply-'+esc(f.id)+'" placeholder="工作人员回复..." value="'+esc(f.reply)+'"><button class="btn ghost sm" style="margin-top:6px" data-act="save-reply" data-val="'+esc(f.id)+'">保存回复</button></div>':'')+'</div>').join(''):'<div class="empty" style="padding:30px">还没有留言，来说第一句吧</div>')+'</section></div></main>';
+}
+function suggestView(){
+  const isStaff=currentUser&&currentUser.role==='staff';
+  const list=db.suggestions.slice().reverse().sort((a,b)=>{const ra=sgRatingInfo(a.id),rb=sgRatingInfo(b.id);return (rb.count?rb.avg:0)-(ra.count?ra.avg:0)});
+  return '<main class="wrap"><h1>想吃的菜</h1><p class="sub" style="margin-bottom:22px">告诉食堂你想吃什么，说不定下次就上桌了 · 登录后可以给大家的投稿打星</p><div class="detail">'+
+  '<section class="panel form"><h2 style="margin-top:0">投稿一道菜</h2><form id="sg-form"><label>菜名 *</label><input name="name" placeholder="比如：番茄牛腩" maxlength="30" required><label>简单描述（选填）</label><textarea name="text" placeholder="比如：汤汁拌饭，不要太辣" maxlength="150"></textarea><label class="check"><input type="checkbox" name="anon"> 匿名投稿（不显示昵称）</label><button class="btn" type="submit">提交投稿</button></form></section>'+
+  '<section class="panel"><h2 style="margin-top:0">大家想吃的（'+list.length+'）</h2>'+(list.length?list.map(s=>{const r=sgRatingInfo(s.id),mine=currentUser?(db.sgRatings[s.id]||{})[currentUser.id]:0;return '<div class="item"><div class="meta"><b>'+esc(s.name)+' <span class="stag '+(s.state==='已采纳'?'ok':s.state==='暂不采纳'?'':'warn')+'">'+esc(s.state)+'</span></b><span>'+esc(s.name2)+' · '+esc(s.time)+'</span></div>'+(s.text?'<p>'+esc(s.text)+'</p>':'')+'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px"><span class="stars">'+(r.count?'★ '+r.avg.toFixed(1)+'（'+r.count+' 人打星）':'还没人打星')+'</span><span>'+[1,2,3,4,5].map(n=>'<button class="starbtn sm '+(mine>=n?'lit':'')+'" data-act="sg-rate" data-val="'+n+'" data-id="'+esc(s.id)+'">★</button>').join('')+'</span></div>'+(isStaff?'<div style="margin-top:6px"><button class="btn gray sm" data-act="cycle-sgstate" data-val="'+esc(s.id)+'">改状态</button></div>':'')+'</div>'}).join(''):'<div class="empty" style="padding:30px">还没有人投稿，你来确定第一道吧</div>')+'</section></div></main>';
+}
+function adminView(){
+  if(!currentUser||currentUser.role!=='staff')return '<main class="wrap"><div class="empty" style="margin-top:50px">这里只有食堂工作人员能进。<br><br><button class="btn ghost" data-act="login">工作人员登录</button></div></main>';
+  const list=db.menus.filter(m=>m.date===ui.date&&m.meal===ui.meal);
+  return '<main class="wrap"><h1>菜单管理</h1><p class="sub" style="margin-bottom:22px">给指定日期的午餐或晚餐添加菜品，保存后前台立即可见</p><div class="detail">'+
+  '<section class="panel form"><h2 style="margin-top:0">添加菜品</h2><form id="ad-form"><label>日期</label><select name="date">'+DATES.filter(d=>!isWeekend(d)).map(d=>'<option value="'+d+'" '+(ui.date===d?'selected':'')+'>'+dateLabel(d)+'</option>').join('')+'</select><label>餐次</label><select name="meal">'+Object.keys(MEALS).map(k=>'<option value="'+k+'" '+(ui.meal===k?'selected':'')+'>'+MEALS[k]+'</option>').join('')+'</select><label>菜名 *</label><input name="name" maxlength="30" required placeholder="比如：萝卜炖牛腩"><label>分类</label><select name="cat">'+CATS.slice(1).map(c=>'<option>'+c+'</option>').join('')+'</select><label>辣度</label><select name="spice">'+SPICE.map(s=>'<option>'+s+'</option>').join('')+'</select><label>过敏原 / 饮食标签（可多选）</label><div class="chips" style="margin:0">'+ALLERGENS.map(t=>'<label class="check" style="display:inline-flex;margin:0 12px 6px 0"><input type="checkbox" name="tags" value="'+t+'"> '+t+'</label>').join('')+'</div><label>菜品图片</label><select name="img">'+DISH_PICS.map((p,i)=>'<option value="'+p+'">实拍图 '+(i+1)+'</option>').join('')+'</select><button class="btn" type="submit" style="margin-top:16px">添加菜品</button></form></section>'+
+  '<section class="panel"><h2 style="margin-top:0">'+dateLabel(ui.date)+' · '+MEALS[ui.meal]+'（'+list.length+' 道）<button class="btn ghost sm" style="float:right" data-act="copy-prev">复制上一工作日菜单</button></h2>'+(list.length?list.map(d=>'<div class="item"><div class="meta"><b>'+esc(d.name)+'</b><span>'+esc(d.cat)+' · '+STATUS[d.status]+'</span></div>'+((d.tags||[]).length?'<div style="margin-top:5px">'+d.tags.map(t=>'<span class="stag">'+esc(t)+'</span>').join('')+'</div>':'')+'<div style="margin-top:8px"><button class="btn gray sm" data-act="cycle-status" data-val="'+esc(d.id)+'">改供应状态</button> <button class="btn gray sm" data-act="del" data-val="'+esc(d.id)+'">移除</button></div></div>').join(''):'<div class="empty" style="padding:30px">这一餐还没有菜，从左边添加吧</div>')+'</section></div></main>';
+}
+function loginModal(){
+  document.getElementById('modal-root').innerHTML='<div class="mask"><div class="modal"><span class="x" data-act="close">×</span><h2>登录后才能参与</h2><p class="muted">打分、评论、投稿和意见都需要登录；匿名只是不显示昵称。</p><label>账号</label><input id="lg-u" placeholder="学号 / 工号"><label>密码</label><input id="lg-p" type="password" placeholder="密码"><button class="btn" style="width:100%;margin-top:16px" data-act="do-login">登录</button><div class="demo">演示账号（密码均为 123456）<br><button class="btn ghost sm" data-act="fill" data-val="student">学生 / 员工</button><button class="btn ghost sm" data-act="fill" data-val="staff">食堂工作人员</button></div></div></div>';
+}
+function render(){
+  const h=location.hash||'#/';
+  let body;
+  if(h.startsWith('#/dish/'))body=dishView(decodeURIComponent(h.slice(7)));
+  else if(h==='#/feedback')body=feedbackView();
+  else if(h==='#/suggest')body=suggestView();
+  else if(h==='#/admin')body=adminView();
+  else body=homeView();
+  document.getElementById('app').innerHTML=header()+body+'<footer>校园食堂服务 · 图片来源 Pexels · © 2026 悦谷学习社区</footer>';
+}
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2300)}
+let pending=null;
+function requireAuth(fn){if(currentUser){fn();return}pending=fn;loginModal()}
+function now(){const d=new Date();return (d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+
+/* ---------- 全局事件 ---------- */
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-act]');if(!t)return;
+  const a=t.dataset.act,v=t.dataset.val;
+  if(a==='date'){ui.date=v;render()}
+  else if(a==='meal'){ui.meal=v;render()}
+  else if(a==='cat'){ui.cat=v;render()}
+  else if(a==='soup'){ui.cat='汤品';render()}
+  else if(a==='dish'){location.hash='#/dish/'+encodeURIComponent(v)}
+  else if(a==='back'){location.hash='#/'}
+  else if(a==='login'){loginModal()}
+  else if(a==='close'){document.getElementById('modal-root').innerHTML='';pending=null}
+  else if(a==='logout'){currentUser=null;sessionStorage.removeItem('canteen_user');render();toast('已退出登录')}
+  else if(a==='fill'){document.getElementById('lg-u').value=v;document.getElementById('lg-p').value='123456'}
+  else if(a==='do-login'){
+    const u=document.getElementById('lg-u').value.trim(),p=document.getElementById('lg-p').value.trim(),f=DEMO_USERS[u];
+    if(!f||p!=='123456'){toast('账号或密码不对，再试一次');return}
+    currentUser=f;sessionStorage.setItem('canteen_user',JSON.stringify(f));document.getElementById('modal-root').innerHTML='';
+    const fn=pending;pending=null;render();if(fn)fn();toast('登录成功');
+  }
+  else if(a==='rate'){
+    const id=t.dataset.id,dish=db.menus.find(x=>x.id===id);
+    if(!canRate(dish)){toast(dish&&dish.date>DATES[0]?'未来菜单开餐后才能评分':'这道菜已售罄，暂时不能评分');return}
+    requireAuth(()=>{db.ratings[id]=db.ratings[id]||{};db.ratings[id][currentUser.id]=+v;save();render();toast('评分成功，谢谢反馈！')});
+  }
+  else if(a==='sg-rate'){
+    const id=t.dataset.id;
+    requireAuth(()=>{db.sgRatings[id]=db.sgRatings[id]||{};db.sgRatings[id][currentUser.id]=+v;save();render();toast('打星成功，谢谢反馈！')});
+  }
+  else if(a==='del'){db.menus=db.menus.filter(m=>m.id!==v);save();render();toast('已从菜单移除')}
+  else if(a==='cycle-status'){
+    if(!currentUser||currentUser.role!=='staff'){toast('仅食堂工作人员可用');return}
+    const m=db.menus.find(x=>x.id===v);if(!m)return;
+    const seq=['ok','low','soldout'];m.status=seq[(seq.indexOf(m.status)+1)%3];save();render();toast('已标为「'+STATUS[m.status]+'」');
+  }
+  else if(a==='cycle-sgstate'){
+    if(!currentUser||currentUser.role!=='staff'){toast('仅食堂工作人员可用');return}
+    const s=db.suggestions.find(x=>x.id===v);if(!s)return;
+    const seq=['待评估','已采纳','暂不采纳'];s.state=seq[(seq.indexOf(s.state)+1)%3];save();render();toast('已标为「'+s.state+'」');
+  }
+  else if(a==='save-reply'){
+    if(!currentUser||currentUser.role!=='staff'){toast('仅食堂工作人员可用');return}
+    const f=db.feedbacks.find(x=>x.id===v);if(!f)return;
+    const el=document.getElementById('reply-'+v);f.reply=el?el.value.trim():'';f.state=f.reply?'已回复':'待处理';save();render();toast(f.reply?'回复已保存':'已清空回复');
+  }
+  else if(a==='copy-prev'){
+    if(!currentUser||currentUser.role!=='staff'){toast('仅食堂工作人员可用');return}
+    const prev=DATES.filter(d=>d<ui.date&&!isWeekend(d)).pop();
+    if(!prev){toast('前面没有可复制的工作日');return}
+    const src=db.menus.filter(m=>m.date===prev&&m.meal===ui.meal);
+    if(!src.length){toast('上一工作日这一餐还没有菜');return}
+    let n=0;src.forEach(m=>{if(db.menus.some(x=>x.date===ui.date&&x.meal===ui.meal&&x.name===m.name))return;db.menus.push(Object.assign({},m,{id:'copy_'+Date.now()+'_'+(n++),date:ui.date}));});
+    save();render();toast('已复制 '+n+' 道菜');
+  }
+});
+document.addEventListener('submit',e=>{
+  e.preventDefault();const f=e.target,d=new FormData(f);
+  if(f.id==='cmt-form'){
+    const text=(d.get('text')||'').trim();if(!text)return;
+    const dish=db.menus.find(x=>x.id===f.dataset.id);
+    if(!canRate(dish)){toast('这道菜现在不能评论');return}
+    requireAuth(()=>{db.comments.push({id:'c'+Date.now(),dishId:f.dataset.id,name:d.get('anon')?'匿名用户':currentUser.name,text:text,time:now()});save();render();toast('评论成功')});
+  }
+  else if(f.id==='fb-form'){
+    const text=(d.get('text')||'').trim();if(!text)return;
+    requireAuth(()=>{db.feedbacks.push({id:'f'+Date.now(),name:d.get('anon')?'匿名用户':currentUser.name,kind:d.get('kind')||'其他',text:text,state:'待处理',reply:'',time:now()});save();render();toast('已收到，感谢你的意见！')});
+  }
+  else if(f.id==='sg-form'){
+    const name=(d.get('name')||'').trim();if(!name)return;
+    requireAuth(()=>{db.suggestions.push({id:'s'+Date.now(),name:name,name2:d.get('anon')?'匿名用户':currentUser.name,text:(d.get('text')||'').trim(),time:now()});save();render();toast('投稿成功，收到你的心愿菜啦！')});
+  }
+  else if(f.id==='ad-form'){
+    if(!currentUser||currentUser.role!=='staff'){toast('仅食堂工作人员可用');return}
+    const name=(d.get('name')||'').trim();if(!name)return;
+    if(isWeekend(d.get('date'))){toast('周末不供餐，请选择工作日');return}
+    ui.date=d.get('date');ui.meal=d.get('meal');
+    const tags=d.getAll('tags').slice(),sp=d.get('spice');if(sp&&sp!=='不辣')tags.unshift(sp);
+    db.menus.push({id:'custom_'+Date.now(),date:ui.date,meal:ui.meal,name:name,cat:d.get('cat'),img:d.get('img'),status:'ok',tags:tags,desc:''});
+    save();render();toast('已添加到 '+dateLabel(ui.date)+' '+MEALS[ui.meal]);
+  }
+});
+window.addEventListener('hashchange',render);
+render();getWeather();
+</script>
+</body>
+</html>
