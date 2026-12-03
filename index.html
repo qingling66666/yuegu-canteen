@@ -8,9 +8,14 @@
 :root{
   --bg:#F3F5F3; --card:#FFFFFF; --ink:#1E2A27; --sub:#66736F;
   --accent:#2F6B5F; --accent-dark:#235449; --accent-soft:#E8F1EE;
-  --gold:#A98545; --line:#E0E7E3; --shadow:0 10px 30px rgba(24,42,37,.06);
+  --gold:#7A5A1F; --star:#A98545; --line:#E0E7E3; --shadow:0 10px 30px rgba(24,42,37,.06);
 }
 *{box-sizing:border-box}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+main:focus{outline:none}
+.skip{position:fixed;left:12px;top:-60px;z-index:100;background:var(--ink);color:#fff;border:0;border-radius:6px;padding:9px 14px;font:inherit;cursor:pointer;transition:.15s}
+.skip:focus{top:12px}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif}
 h1,h2,h3{font-family:"Noto Serif SC","Songti SC","SimSun",serif;font-weight:700}
 a{color:inherit;text-decoration:none}
@@ -125,7 +130,7 @@ label{display:block;font-weight:700;font-size:13px;margin:12px 0 6px}
 .mask{position:fixed;inset:0;background:rgba(21,33,30,.5);z-index:50;display:flex;align-items:center;justify-content:center;padding:20px}
 .modal{background:#fff;border-radius:10px;padding:28px;width:min(420px,100%);box-shadow:0 24px 70px rgba(0,0,0,.22)}
 .modal h2{margin:0 0 6px}
-.modal .x{float:right;cursor:pointer;color:var(--sub);font-size:20px;line-height:1}
+.modal .x{float:right;background:none;border:0;cursor:pointer;color:var(--sub);font-size:20px;line-height:1;padding:0}
 .demo{margin-top:14px;padding-top:14px;border-top:1px dashed var(--line);font-size:12px;color:var(--sub)}
 .demo button{margin-right:8px;margin-top:6px}
 #toast{position:fixed;left:50%;bottom:32px;transform:translate(-50%,20px);background:var(--ink);color:#fff;padding:11px 20px;border-radius:6px;opacity:0;pointer-events:none;transition:.25s;z-index:80;font-size:14px}
@@ -188,12 +193,14 @@ footer{border-top:1px solid var(--line);text-align:center;padding:20px;color:var
   .hd-in{gap:6px 10px}
   nav{gap:16px}
 }
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
+<button class="skip" data-act="skip-main">跳到主要内容</button>
 <div id="app"></div>
 <div id="modal-root"></div>
-<div id="toast"></div>
+<div id="toast" role="status" aria-live="polite"></div>
 <script>
 /* ---------- 基础数据 ---------- */
 const KEY='canteen_site_v1';
@@ -276,8 +283,8 @@ function header(){
   const active=location.hash||'#/';
   const links=[['#/','首页'],['#/feedback','意见箱'],['#/suggest','菜品投稿'],['#/me','我的']];
   if(currentUser&&currentUser.role==='staff')links.push(['#/admin','菜单管理']);
-  return '<header class="hd"><div class="wrap hd-in"><a class="logo" href="#/"><b>悦谷学习社区</b><small>CANTEEN SERVICE</small></a><nav>'+
-    links.map(l=>'<a href="'+l[0]+'" class="'+(active===l[0]?'on':'')+'">'+l[1]+'</a>').join('')+
+  return '<header class="hd"><div class="wrap hd-in"><a class="logo" href="#/" aria-label="悦谷学习社区首页"><b>悦谷学习社区</b><small>CANTEEN SERVICE</small></a><nav aria-label="主导航">'+
+    links.map(l=>'<a href="'+l[0]+'" class="'+(active===l[0]?'on':'')+'"'+(active===l[0]?' aria-current="page"':'')+'>'+l[1]+'</a>').join('')+
     '</nav><div class="user-area">'+
     (currentUser?'<span>'+esc(currentUser.name)+(currentUser.role==='staff'?' · 工作人员':'')+'</span><button class="btn gray sm" data-act="logout">退出</button>':'<button class="btn ghost sm" data-act="login">登录</button>')+
     '</div></div></header>';
@@ -286,11 +293,11 @@ function ratingInfo(id){const r=db.ratings[id]||{},v=Object.values(r);return{cou
 function sgRatingInfo(id){const r=db.sgRatings[id]||{},v=Object.values(r);return{count:v.length,avg:v.length?v.reduce((a,b)=>a+b,0)/v.length:0}}
 function starStr(n){const k=Math.round(n);return '★'.repeat(k)+'☆'.repeat(5-k)}
 function weekCards(){
-  return weather?weather.map((w,i)=>{const inf=wInfo(w.code),off=isWeekend(w.date);return '<div class="day '+(off?'off ':'')+(ui.date===w.date?'on':'')+'" data-act="date" data-val="'+w.date+'"><div class="d1">'+(off?'<span>周末休</span>':(i===0?'<span class="today">今天</span>':['周日','周一','周二','周三','周四','周五','周六'][new Date(w.date+'T12:00:00').getDay()]))+'</div><div class="d2">'+(+w.date.slice(5,7))+'/'+(+w.date.slice(8))+'</div><div class="ico">'+inf[0]+'</div><div class="t">'+w.max+'° / '+w.min+'° '+inf[1]+'</div></div>'}).join(''):
+  return weather?weather.map((w,i)=>{const inf=wInfo(w.code),off=isWeekend(w.date),wd=['周日','周一','周二','周三','周四','周五','周六'][new Date(w.date+'T12:00:00').getDay()],label=dateLabel(w.date)+' '+wd+' '+inf[1]+' '+w.min+'到'+w.max+'度'+(off?'，周末休':'，点击查看菜单');return '<div class="day '+(off?'off ':'')+(ui.date===w.date?'on':'')+'" data-act="date" data-val="'+w.date+'" role="button" tabindex="0" aria-label="'+esc(label)+'" aria-pressed="'+(ui.date===w.date)+'"><div class="d1" aria-hidden="true">'+(off?'<span>周末休</span>':(i===0?'<span class="today">今天</span>':wd))+'</div><div class="d2" aria-hidden="true">'+(+w.date.slice(5,7))+'/'+(+w.date.slice(8))+'</div><div class="ico" aria-hidden="true">'+inf[0]+'</div><div class="t" aria-hidden="true">'+w.max+'° / '+w.min+'° '+inf[1]+'</div></div>'}).join(''):
   '<div class="muted">天气加载中…</div>';
 }
 function catClass(c){return c==='荤菜'?'cat-meat':c==='素菜'?'cat-veg':c==='汤品'?'cat-soup':c==='主食'?'cat-staple':''}
-function dishCard(d){const a=ratingInfo(d.id),fav=(db.favorites||[]).includes(d.id);return '<article class="card '+catClass(d.cat)+' '+(d.status==='soldout'?'soldout':'')+'" data-act="dish" data-val="'+esc(d.id)+'"><img src="'+pic(d)+'" alt="'+esc(d.name)+'" loading="lazy"><button class="fav '+(fav?'on':'')+'" data-act="fav" data-val="'+esc(d.id)+'" title="'+(fav?'取消收藏':'收藏这道菜')+'">'+(fav?'♥':'♡')+'</button><div class="card-b"><div class="row"><h3>'+esc(d.name)+'</h3><span class="tag '+catClass(d.cat)+'">'+esc(d.cat)+'</span></div>'+((d.tags||[]).length?'<div>'+d.tags.map(t=>'<span class="stag">'+esc(t)+'</span>').join('')+'</div>':'')+(d.status==='soldout'?'<div style="margin-top:6px"><span class="stag warn">已售罄</span></div>':d.status==='low'?'<div style="margin-top:6px"><span class="stag warn">库存紧张</span></div>':'')+'<div class="row" style="justify-content:flex-end;margin-top:6px"><span class="stars">'+starStr(a.avg)+' '+(a.count?a.avg.toFixed(1):'—')+'（'+a.count+' 人评分）</span></div><p class="hint">点开看看大家怎么说 →</p></div></article>'}
+function dishCard(d){const a=ratingInfo(d.id),fav=(db.favorites||[]).includes(d.id),label=esc(d.name)+'，'+esc(d.cat)+'，'+(a.count?'平均 '+a.avg.toFixed(1)+' 星':'暂无评分')+(d.status==='soldout'?'，已售罄':'');return '<article class="card '+catClass(d.cat)+' '+(d.status==='soldout'?'soldout':'')+'" data-act="dish" data-val="'+esc(d.id)+'" role="button" tabindex="0" aria-label="查看'+label+'"><img src="'+pic(d)+'" alt="'+esc(d.name)+'" loading="lazy" decoding="async"><button class="fav '+(fav?'on':'')+'" data-act="fav" data-val="'+esc(d.id)+'" title="'+(fav?'取消收藏':'收藏这道菜')+'" aria-label="'+esc(d.name)+(fav?'，取消收藏':'，收藏这道菜')+'" aria-pressed="'+fav+'">'+(fav?'♥':'♡')+'</button><div class="card-b"><div class="row"><h3>'+esc(d.name)+'</h3><span class="tag '+catClass(d.cat)+'">'+esc(d.cat)+'</span></div>'+((d.tags||[]).length?'<div>'+d.tags.map(t=>'<span class="stag">'+esc(t)+'</span>').join('')+'</div>':'')+(d.status==='soldout'?'<div style="margin-top:6px"><span class="stag warn">已售罄</span></div>':d.status==='low'?'<div style="margin-top:6px"><span class="stag warn">库存紧张</span></div>':'')+'<div class="row" style="justify-content:flex-end;margin-top:6px"><span class="stars" aria-label="'+(a.count?'平均 '+a.avg.toFixed(1)+' 星，'+a.count+' 人评分':'暂无评分')+'">'+starStr(a.avg)+' <span aria-hidden="true">'+(a.count?a.avg.toFixed(1):'—')+'（'+a.count+' 人评分）</span></span></div><p class="hint" aria-hidden="true">点开看看大家怎么说 →</p></div></article>'}
 function homeView(){
   let list=db.menus.filter(m=>m.date===ui.date&&m.meal===ui.meal&&(ui.cat==='全部'||m.cat===ui.cat));
   if(ui.q){const q=ui.q.toLowerCase();list=list.filter(d=>d.name.toLowerCase().includes(q)||(d.tags||[]).some(t=>String(t).toLowerCase().includes(q)))}
@@ -306,47 +313,47 @@ function homeView(){
   const feature=dayList.find(d=>d.cat==='汤品')||dayList[0];
   const filtered=!!(ui.q||ui.sort!=='default'||ui.high||ui.mild||ui.veg||ui.fav);
   const filters=[['high','高分 ≥4'],['mild','不辣'],['veg','素食'],['fav','只看收藏']];
-  return '<main class="wrap"><div class="hero"><div><span class="eyebrow">TODAY · CAMPUS CANTEEN</span><h1>悦谷学习社区</h1><p class="sub">'+dateLabel(DATES[0])+' · 冬季 · 今日菜单已更新 · '+(mealNow()?'<span class="dot ok"></span>正在供餐':'<span class="dot"></span>当前非供餐时间，可看菜单预告')+'</p></div><p class="sub">'+dateLabel(ui.date)+' · '+MEALS[ui.meal]+'</p></div>'+
+  return '<main class="wrap" id="main-content" tabindex="-1"><div class="hero"><div><span class="eyebrow">TODAY · CAMPUS CANTEEN</span><h1>悦谷学习社区</h1><p class="sub">'+dateLabel(DATES[0])+' · 冬季 · 今日菜单已更新 · '+(mealNow()?'<span class="dot ok"></span>正在供餐':'<span class="dot"></span>当前非供餐时间，可看菜单预告')+'</p></div><p class="sub">'+dateLabel(ui.date)+' · '+MEALS[ui.meal]+'</p></div>'+
   '<div class="stats"><div><b>'+dayList.length+'</b><span>本餐菜品</span></div><div><b>'+(avg?avg.toFixed(1):'—')+'</b><span>平均评分</span></div><div><b>'+commentCount+'</b><span>真实评价</span></div><div><b>'+(db.feedbacks.length+db.suggestions.length)+'</b><span>意见与投稿</span></div></div>'+
-  '<div class="winter">'+(feature?'<img src="'+pic(feature)+'" alt="">':'')+'<div class="wtxt"><b>冬日暖胃推荐</b><span>'+(feature?esc(feature.name)+' · 天冷了，先来碗热汤吧':'天冷了，先来碗热汤吧')+'</span></div><button class="btn ghost sm" data-act="soup">查看汤品 →</button></div>'+
+  '<div class="winter">'+(feature?'<img src="'+pic(feature)+'" alt="" decoding="async">':'')+'<div class="wtxt"><b>冬日暖胃推荐</b><span>'+(feature?esc(feature.name)+' · 天冷了，先来碗热汤吧':'天冷了，先来碗热汤吧')+'</span></div><button class="btn ghost sm" data-act="soup">查看汤品 →</button></div>'+
   '<p class="sec-title">接下来一周 · 日期与天气 <span class="muted" style="font-weight:400">（佛山，点击日期看当天菜单）</span></p><div class="week" id="week-strip">'+weekCards()+'</div>'+
-  '<div class="tabs">'+Object.keys(MEALS).map(k=>'<button class="tab '+(ui.meal===k?'on':'')+'" data-act="meal" data-val="'+k+'">'+MEALS[k]+'</button>').join('')+'</div>'+
-  '<div class="chips">'+CATS.map(c=>'<button class="chip '+(ui.cat===c?'on':'')+'" data-act="cat" data-val="'+c+'">'+c+'</button>').join('')+'</div>'+
-  '<div class="toolbar"><div class="search-wrap"><span class="search-ico">⌕</span><input id="dish-search" type="search" placeholder="搜菜名或标签，比如：番茄、素食" value="'+esc(ui.q)+'"></div><select id="dish-sort"><option value="default" '+(ui.sort==='default'?'selected':'')+'>默认顺序</option><option value="rating" '+(ui.sort==='rating'?'selected':'')+'>评分最高优先</option></select></div>'+
-  '<div class="chips">'+filters.map(f=>'<button class="chip '+(ui[f[0]]?'on':'')+'" data-act="filter" data-val="'+f[0]+'">'+f[1]+'</button>').join('')+(filtered?'<button class="chip" data-act="clear-filters">清除筛选</button>':'')+'</div>'+
+  '<div class="tabs" role="group" aria-label="餐次切换">'+Object.keys(MEALS).map(k=>'<button class="tab '+(ui.meal===k?'on':'')+'" data-act="meal" data-val="'+k+'" aria-pressed="'+(ui.meal===k)+'">'+MEALS[k]+'</button>').join('')+'</div>'+
+  '<div class="chips" role="group" aria-label="菜品分类">'+CATS.map(c=>'<button class="chip '+(ui.cat===c?'on':'')+'" data-act="cat" data-val="'+c+'" aria-pressed="'+(ui.cat===c)+'">'+c+'</button>').join('')+'</div>'+
+  '<div class="toolbar"><div class="search-wrap"><span class="search-ico" aria-hidden="true">⌕</span><input id="dish-search" type="search" placeholder="搜菜名或标签，比如：番茄、素食" aria-label="搜索菜品名称或标签" value="'+esc(ui.q)+'"></div><select id="dish-sort" aria-label="菜品排序方式"><option value="default" '+(ui.sort==='default'?'selected':'')+'>默认顺序</option><option value="rating" '+(ui.sort==='rating'?'selected':'')+'>评分最高优先</option></select></div>'+
+  '<div class="chips" role="group" aria-label="快捷筛选">'+filters.map(f=>'<button class="chip '+(ui[f[0]]?'on':'')+'" data-act="filter" data-val="'+f[0]+'" aria-pressed="'+ui[f[0]]+'">'+f[1]+'</button>').join('')+(filtered?'<button class="chip" data-act="clear-filters">清除筛选</button>':'')+'</div>'+
   (isWeekend(ui.date)?'<div class="empty">周末不供餐<br><span class="muted">请选择上方工作日查看菜单</span></div>':(list.length?'<div class="grid">'+list.map(dishCard).join('')+'</div>':'<div class="empty">'+(filtered?'没有找到符合条件的菜，换个关键词或清除筛选':'这顿饭这个分类还没有菜，换个分类或餐次看看')+'</div>'))+'</main>';
 }
 function dishView(id){
   const d=db.menus.find(x=>x.id===id);
-  if(!d)return '<main class="wrap"><div class="empty">这道菜暂时找不到了</div></main>';
+  if(!d)return '<main class="wrap" id="main-content" tabindex="-1"><div class="empty">这道菜暂时找不到了</div></main>';
   const a=ratingInfo(id),mine=currentUser?(db.ratings[id]||{})[currentUser.id]:0;
   const list=db.comments.filter(c=>c.dishId===id).slice().reverse();
   const can=canRate(d);
   const stat=d.status==='soldout'?' · 已售罄':d.status==='low'?' · 库存紧张':'';
-  return '<main class="wrap"><span class="back" data-act="back">← 返回菜单</span><div class="detail">'+
-  '<section class="panel"><img src="'+pic(d)+'" alt="'+esc(d.name)+'"><h2 style="margin:14px 0 4px">'+esc(d.name)+'</h2><p class="muted">'+dateLabel(d.date)+' · '+MEALS[d.meal]+' · '+esc(d.cat)+esc(stat)+'</p>'+
+  return '<main class="wrap" id="main-content" tabindex="-1"><span class="back" data-act="back" role="button" tabindex="0">← 返回菜单</span><div class="detail">'+
+  '<section class="panel"><img src="'+pic(d)+'" alt="'+esc(d.name)+'" decoding="async"><h2 style="margin:14px 0 4px">'+esc(d.name)+'</h2><p class="muted">'+dateLabel(d.date)+' · '+MEALS[d.meal]+' · '+esc(d.cat)+esc(stat)+'</p>'+
   ((d.tags||[]).length?'<p>'+d.tags.map(t=>'<span class="stag">'+esc(t)+'</span>').join('')+'</p>':'')+
-  '<div class="row" style="margin-top:8px"><span class="big-star">'+starStr(a.avg)+'</span></div><p class="muted">平均分 '+(a.count?a.avg.toFixed(1):'暂无')+' · '+a.count+' 人评分</p>'+
-  (can?'<div class="box"><b>给这道菜打个分</b><p class="muted">1 星 = 不太行，5 星 = 超好吃'+(mine?' · 你给了 '+mine+' 星，点星星可以修改':'')+'</p><div>'+[1,2,3,4,5].map(n=>'<button class="starbtn '+((mine||0)>=n?'lit':'')+'" data-act="rate" data-val="'+n+'" data-id="'+esc(id)+'">★</button>').join('')+'</div></div>':'<div class="box"><b>暂时不能评价</b><p class="muted">'+(d.date>DATES[0]?'这是未来菜单预告，开餐后才能打分和评论。':'这道菜今天已售罄，没吃到就不评价啦。')+'</p></div>')+'</section>'+
+  '<div class="row" style="margin-top:8px"><span class="big-star" aria-label="'+(a.count?'平均 '+a.avg.toFixed(1)+' 星':'暂无评分')+'">'+starStr(a.avg)+'</span></div><p class="muted">平均分 '+(a.count?a.avg.toFixed(1):'暂无')+' · '+a.count+' 人评分</p>'+
+  (can?'<div class="box"><b>给这道菜打个分</b><p class="muted">1 星 = 不太行，5 星 = 超好吃'+(mine?' · 你给了 '+mine+' 星，点星星可以修改':'')+'</p><div role="group" aria-label="给'+esc(d.name)+'打分">'+[1,2,3,4,5].map(n=>'<button class="starbtn '+((mine||0)>=n?'lit':'')+'" data-act="rate" data-val="'+n+'" data-id="'+esc(id)+'" aria-label="打 '+n+' 星" aria-pressed="'+((mine||0)===n)+'">★</button>').join('')+'</div></div>':'<div class="box"><b>暂时不能评价</b><p class="muted">'+(d.date>DATES[0]?'这是未来菜单预告，开餐后才能打分和评论。':'这道菜今天已售罄，没吃到就不评价啦。')+'</p></div>')+'</section>'+
   '<section class="panel"><h2 style="margin:0 0 10px">大家怎么说（'+list.length+'）</h2>'+
-  (can?'<form id="cmt-form" data-id="'+esc(id)+'"><textarea name="text" placeholder="说说这道菜怎么样吧～比如：量足、味道刚好" maxlength="200" required></textarea><label class="check"><input type="checkbox" name="anon"> 匿名评论（不显示昵称，但仍需登录）</label><button class="btn" type="submit">发表评论</button></form>':'<p class="muted">这道菜现在不能评论。</p>')+
+  (can?'<form id="cmt-form" data-id="'+esc(id)+'"><label class="sr-only" for="cmt-text">评论内容</label><textarea id="cmt-text" name="text" placeholder="说说这道菜怎么样吧～比如：量足、味道刚好" maxlength="200" required></textarea><label class="check"><input type="checkbox" name="anon"> 匿名评论（不显示昵称，但仍需登录）</label><button class="btn" type="submit">发表评论</button></form>':'<p class="muted">这道菜现在不能评论。</p>')+
   '<div style="margin-top:16px">'+(list.length?list.map(c=>'<div class="item"><div class="meta"><b>'+esc(c.name)+'</b><span>'+esc(c.time)+'</span></div><p>'+esc(c.text)+'</p></div>').join(''):'<div class="empty" style="padding:30px">还没有人评论，来当第一个吧</div>')+'</div></section></div></main>';
 }
 function feedbackView(){
   const list=db.feedbacks.slice().reverse(),isStaff=currentUser&&currentUser.role==='staff';
-  return '<main class="wrap"><h1>意见箱</h1><p class="sub" style="margin-bottom:22px">食堂哪里还能做得更好？说出来，我们认真看</p><div class="detail">'+
+  return '<main class="wrap" id="main-content" tabindex="-1"><h1>意见箱</h1><p class="sub" style="margin-bottom:22px">食堂哪里还能做得更好？说出来，我们认真看</p><div class="detail">'+
   '<section class="panel form"><h2 style="margin-top:0">写下你的想法</h2><form id="fb-form"><label>分类</label><select name="kind">'+['菜品','服务','卫生','排队','其他'].map(k=>'<option>'+k+'</option>').join('')+'</select><label>你的想法</label><textarea name="text" placeholder="比如：希望多开一个窗口、打饭速度能快一点……" maxlength="300" required></textarea><label class="check"><input type="checkbox" name="anon"> 匿名提交（不显示昵称）</label><button class="btn" type="submit">提交意见</button></form></section>'+
   '<section class="panel"><h2 style="margin-top:0">大家的留言（'+list.length+'）</h2>'+(list.length?list.map(f=>'<div class="item"><div class="meta"><b>'+esc(f.name)+' <span class="stag info">'+esc(f.kind)+'</span> <span class="stag '+(f.state==='已回复'?'ok':'warn')+'">'+esc(f.state)+'</span></b><span>'+esc(f.time)+'</span></div><p>'+esc(f.text)+'</p>'+(f.reply?'<div class="reply">食堂回复：'+esc(f.reply)+'</div>':'')+(isStaff?'<div style="margin-top:8px"><input id="reply-'+esc(f.id)+'" placeholder="工作人员回复..." value="'+esc(f.reply)+'"><button class="btn ghost sm" style="margin-top:6px" data-act="save-reply" data-val="'+esc(f.id)+'">保存回复</button></div>':'')+'</div>').join(''):'<div class="empty" style="padding:30px">还没有留言，来说第一句吧</div>')+'</section></div></main>';
 }
 function suggestView(){
   const isStaff=currentUser&&currentUser.role==='staff';
   const list=db.suggestions.slice().reverse().sort((a,b)=>{const ra=sgRatingInfo(a.id),rb=sgRatingInfo(b.id);return (rb.count?rb.avg:0)-(ra.count?ra.avg:0)});
-  return '<main class="wrap"><h1>想吃的菜</h1><p class="sub" style="margin-bottom:22px">告诉食堂你想吃什么，说不定下次就上桌了 · 登录后可以给大家的投稿打星</p><div class="detail">'+
+  return '<main class="wrap" id="main-content" tabindex="-1"><h1>想吃的菜</h1><p class="sub" style="margin-bottom:22px">告诉食堂你想吃什么，说不定下次就上桌了 · 登录后可以给大家的投稿打星</p><div class="detail">'+
   '<section class="panel form"><h2 style="margin-top:0">投稿一道菜</h2><form id="sg-form"><label>菜名 *</label><input name="name" placeholder="比如：番茄牛腩" maxlength="30" required><label>简单描述（选填）</label><textarea name="text" placeholder="比如：汤汁拌饭，不要太辣" maxlength="150"></textarea><label class="check"><input type="checkbox" name="anon"> 匿名投稿（不显示昵称）</label><button class="btn" type="submit">提交投稿</button></form></section>'+
-  '<section class="panel"><h2 style="margin-top:0">大家想吃的（'+list.length+'）</h2>'+(list.length?list.map(s=>{const r=sgRatingInfo(s.id),mine=currentUser?(db.sgRatings[s.id]||{})[currentUser.id]:0;return '<div class="item"><div class="meta"><b>'+esc(s.name)+' <span class="stag '+(s.state==='已采纳'?'ok':s.state==='暂不采纳'?'':'warn')+'">'+esc(s.state)+'</span></b><span>'+esc(s.name2)+' · '+esc(s.time)+'</span></div>'+(s.text?'<p>'+esc(s.text)+'</p>':'')+'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px"><span class="stars">'+(r.count?'★ '+r.avg.toFixed(1)+'（'+r.count+' 人打星）':'还没人打星')+'</span><span>'+[1,2,3,4,5].map(n=>'<button class="starbtn sm '+(mine>=n?'lit':'')+'" data-act="sg-rate" data-val="'+n+'" data-id="'+esc(s.id)+'">★</button>').join('')+'</span></div>'+(isStaff?'<div style="margin-top:6px"><button class="btn gray sm" data-act="cycle-sgstate" data-val="'+esc(s.id)+'">改状态</button></div>':'')+'</div>'}).join(''):'<div class="empty" style="padding:30px">还没有人投稿，你来确定第一道吧</div>')+'</section></div></main>';
+  '<section class="panel"><h2 style="margin-top:0">大家想吃的（'+list.length+'）</h2>'+(list.length?list.map(s=>{const r=sgRatingInfo(s.id),mine=currentUser?(db.sgRatings[s.id]||{})[currentUser.id]:0;return '<div class="item"><div class="meta"><b>'+esc(s.name)+' <span class="stag '+(s.state==='已采纳'?'ok':s.state==='暂不采纳'?'':'warn')+'">'+esc(s.state)+'</span></b><span>'+esc(s.name2)+' · '+esc(s.time)+'</span></div>'+(s.text?'<p>'+esc(s.text)+'</p>':'')+'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px"><span class="stars" aria-label="'+(r.count?'平均 '+r.avg.toFixed(1)+' 星，'+r.count+' 人打星':'还没人打星')+'">'+(r.count?'★ '+r.avg.toFixed(1)+'（'+r.count+' 人打星）':'还没人打星')+'</span><span role="group" aria-label="给'+esc(s.name)+'打星">'+[1,2,3,4,5].map(n=>'<button class="starbtn sm '+(mine>=n?'lit':'')+'" data-act="sg-rate" data-val="'+n+'" data-id="'+esc(s.id)+'" aria-label="给'+esc(s.name)+'打 '+n+' 星" aria-pressed="'+(mine===n)+'">★</button>').join('')+'</span></div>'+(isStaff?'<div style="margin-top:6px"><button class="btn gray sm" data-act="cycle-sgstate" data-val="'+esc(s.id)+'">改状态</button></div>':'')+'</div>'}).join(''):'<div class="empty" style="padding:30px">还没有人投稿，你来确定第一道吧</div>')+'</section></div></main>';
 }
 function meView(){
-  if(!currentUser)return '<main class="wrap"><div class="empty" style="margin-top:50px">登录后查看你的收藏和参与记录<br><br><button class="btn ghost" data-act="login">登录</button></div></main>';
+  if(!currentUser)return '<main class="wrap" id="main-content" tabindex="-1"><div class="empty" style="margin-top:50px">登录后查看你的收藏和参与记录<br><br><button class="btn ghost" data-act="login">登录</button></div></main>';
   const favs=(db.favorites||[]).map(id=>db.menus.find(d=>d.id===id)).filter(Boolean);
   const rates=Object.keys(db.ratings||{}).map(id=>({dish:db.menus.find(d=>d.id===id),score:(db.ratings[id]||{})[currentUser.id]})).filter(x=>x.dish&&x.score);
   const comments=db.comments.filter(isOwner).slice().reverse();
@@ -356,7 +363,7 @@ function meView(){
   const emptyBox=t=>'<div class="empty" style="padding:24px">'+t+'</div>';
   const sgHtml=sgs.map(s=>{const r=sgRatingInfo(s.id);return '<div class="item"><div class="meta"><b>'+esc(s.name)+' <span class="stag '+(s.state==='已采纳'?'ok':s.state==='暂不采纳'?'':'warn')+'">'+esc(s.state)+'</span></b><span>'+esc(s.time)+'</span></div>'+(s.text?'<p>'+esc(s.text)+'</p>':'')+'<p class="muted">'+(r.count?'★ '+r.avg.toFixed(1)+'（'+r.count+' 人打星）':'还没人打星')+'</p><div class="actions" style="margin-top:8px"><button class="btn gray sm" data-act="go-suggest">查看投稿</button><button class="btn gray sm" data-act="del-suggest" data-val="'+esc(s.id)+'">删除</button></div></div>'}).join('');
   const fbHtml=fbs.map(f=>'<div class="item"><div class="meta"><b>意见 · '+esc(f.kind)+' <span class="stag '+(f.state==='已回复'?'ok':'warn')+'">'+esc(f.state)+'</span></b><span>'+esc(f.time)+'</span></div><p>'+esc(f.text)+'</p>'+(f.reply?'<div class="reply">食堂回复：'+esc(f.reply)+'</div>':'')+'<div class="actions" style="margin-top:8px"><button class="btn gray sm" data-act="go-feedback">查看意见箱</button><button class="btn gray sm" data-act="del-feedback" data-val="'+esc(f.id)+'">删除</button></div></div>').join('');
-  return '<main class="wrap"><div class="hero"><div><span class="eyebrow">MY SPACE</span><h1>我的</h1><p class="sub">'+esc(currentUser.name)+(currentUser.role==='staff'?' · 工作人员':'')+' · 你的参与记录都在这里</p></div><p class="sub">只能管理自己发布的内容</p></div>'+
+  return '<main class="wrap" id="main-content" tabindex="-1"><div class="hero"><div><span class="eyebrow">MY SPACE</span><h1>我的</h1><p class="sub">'+esc(currentUser.name)+(currentUser.role==='staff'?' · 工作人员':'')+' · 你的参与记录都在这里</p></div><p class="sub">只能管理自己发布的内容</p></div>'+
   '<div class="stats"><div><b>'+favs.length+'</b><span>收藏菜品</span></div><div><b>'+rates.length+'</b><span>打过分</span></div><div><b>'+comments.length+'</b><span>我的评论</span></div><div><b>'+(sgs.length+fbs.length)+'</b><span>投稿与意见</span></div></div>'+
   '<div class="detail">'+
   '<section class="panel"><h2 style="margin-top:0">我的收藏（'+favs.length+'）</h2>'+(favs.length?favs.map(d=>'<div class="item"><div class="meta"><b>'+esc(d.name)+'</b><span>'+esc(dateLabel(d.date))+' · '+MEALS[d.meal]+'</span></div><div class="actions" style="margin-top:8px"><button class="btn gray sm" data-act="go-dish" data-val="'+esc(d.id)+'">查看菜品</button><button class="btn gray sm" data-act="fav" data-val="'+esc(d.id)+'">取消收藏</button></div></div>').join(''):emptyBox('还没有收藏菜品，去首页点 ♡ 收藏吧'))+'</section>'+
@@ -366,14 +373,15 @@ function meView(){
   '</div></main>';
 }
 function adminView(){
-  if(!currentUser||currentUser.role!=='staff')return '<main class="wrap"><div class="empty" style="margin-top:50px">这里只有食堂工作人员能进。<br><br><button class="btn ghost" data-act="login">工作人员登录</button></div></main>';
+  if(!currentUser||currentUser.role!=='staff')return '<main class="wrap" id="main-content" tabindex="-1"><div class="empty" style="margin-top:50px">这里只有食堂工作人员能进。<br><br><button class="btn ghost" data-act="login">工作人员登录</button></div></main>';
   const list=db.menus.filter(m=>m.date===ui.date&&m.meal===ui.meal);
-  return '<main class="wrap"><h1>菜单管理</h1><p class="sub" style="margin-bottom:22px">给指定日期的午餐或晚餐添加菜品，保存后前台立即可见</p><div class="detail">'+
+  return '<main class="wrap" id="main-content" tabindex="-1"><h1>菜单管理</h1><p class="sub" style="margin-bottom:22px">给指定日期的午餐或晚餐添加菜品，保存后前台立即可见</p><div class="detail">'+
   '<section class="panel form"><h2 style="margin-top:0">添加菜品</h2><form id="ad-form"><label>日期</label><select name="date">'+DATES.filter(d=>!isWeekend(d)).map(d=>'<option value="'+d+'" '+(ui.date===d?'selected':'')+'>'+dateLabel(d)+'</option>').join('')+'</select><label>餐次</label><select name="meal">'+Object.keys(MEALS).map(k=>'<option value="'+k+'" '+(ui.meal===k?'selected':'')+'>'+MEALS[k]+'</option>').join('')+'</select><label>菜名 *</label><input name="name" maxlength="30" required placeholder="比如：萝卜炖牛腩"><label>分类</label><select name="cat">'+CATS.slice(1).map(c=>'<option>'+c+'</option>').join('')+'</select><label>辣度</label><select name="spice">'+SPICE.map(s=>'<option>'+s+'</option>').join('')+'</select><label>过敏原 / 饮食标签（可多选）</label><div class="chips" style="margin:0">'+ALLERGENS.map(t=>'<label class="check" style="display:inline-flex;margin:0 12px 6px 0"><input type="checkbox" name="tags" value="'+t+'"> '+t+'</label>').join('')+'</div><label>菜品图片</label><select name="img">'+DISH_PICS.map((p,i)=>'<option value="'+p+'">实拍图 '+(i+1)+'</option>').join('')+'</select><button class="btn" type="submit" style="margin-top:16px">添加菜品</button></form></section>'+
   '<section class="panel"><h2 style="margin-top:0">'+dateLabel(ui.date)+' · '+MEALS[ui.meal]+'（'+list.length+' 道）<button class="btn ghost sm" style="float:right" data-act="copy-prev">复制上一工作日菜单</button></h2>'+(list.length?list.map(d=>'<div class="item"><div class="meta"><b>'+esc(d.name)+'</b><span>'+esc(d.cat)+' · '+STATUS[d.status]+'</span></div>'+((d.tags||[]).length?'<div style="margin-top:5px">'+d.tags.map(t=>'<span class="stag">'+esc(t)+'</span>').join('')+'</div>':'')+'<div style="margin-top:8px"><button class="btn gray sm" data-act="cycle-status" data-val="'+esc(d.id)+'">改供应状态</button> <button class="btn gray sm" data-act="del" data-val="'+esc(d.id)+'">移除</button></div></div>').join(''):'<div class="empty" style="padding:30px">这一餐还没有菜，从左边添加吧</div>')+'</section></div></main>';
 }
 function loginModal(){
-  document.getElementById('modal-root').innerHTML='<div class="mask"><div class="modal"><span class="x" data-act="close">×</span><h2>登录后才能参与</h2><p class="muted">打分、评论、投稿和意见都需要登录；匿名只是不显示昵称。</p><label>账号</label><input id="lg-u" placeholder="学号 / 工号"><label>密码</label><input id="lg-p" type="password" placeholder="密码"><button class="btn" style="width:100%;margin-top:16px" data-act="do-login">登录</button><div class="demo">演示账号（密码均为 123456）<br><button class="btn ghost sm" data-act="fill" data-val="student">学生 / 员工</button><button class="btn ghost sm" data-act="fill" data-val="staff">食堂工作人员</button></div></div></div>';
+  document.getElementById('modal-root').innerHTML='<div class="mask"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="login-title"><button class="x" data-act="close" aria-label="关闭登录窗口">×</button><h2 id="login-title">登录后才能参与</h2><p class="muted">打分、评论、投稿和意见都需要登录；匿名只是不显示昵称。</p><label for="lg-u">账号</label><input id="lg-u" placeholder="学号 / 工号"><label for="lg-p">密码</label><input id="lg-p" type="password" placeholder="密码"><button class="btn" style="width:100%;margin-top:16px" data-act="do-login">登录</button><div class="demo">演示账号（密码均为 123456）<br><button class="btn ghost sm" data-act="fill" data-val="student">学生 / 员工</button><button class="btn ghost sm" data-act="fill" data-val="staff">食堂工作人员</button></div></div></div>';
+  const f=document.getElementById('lg-u');if(f)f.focus();
 }
 function render(){
   const h=location.hash||'#/';
@@ -395,7 +403,8 @@ function now(){const d=new Date();return (d.getMonth()+1)+'/'+d.getDate()+' '+St
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-act]');if(!t)return;
   const a=t.dataset.act,v=t.dataset.val;
-  if(a==='date'){ui.date=v;render()}
+  if(a==='skip-main'){const m=document.getElementById('main-content');if(m){m.focus();m.scrollIntoView()}}
+  else if(a==='date'){ui.date=v;render()}
   else if(a==='meal'){ui.meal=v;render()}
   else if(a==='cat'){ui.cat=v;render()}
   else if(a==='soup'){ui.cat='汤品';render()}
@@ -462,6 +471,16 @@ document.addEventListener('click',e=>{
     if(!src.length){toast('上一工作日这一餐还没有菜');return}
     let n=0;src.forEach(m=>{if(db.menus.some(x=>x.date===ui.date&&x.meal===ui.meal&&x.name===m.name))return;db.menus.push(Object.assign({},m,{id:'copy_'+Date.now()+'_'+(n++),date:ui.date}));});
     save();render();toast('已复制 '+n+' 道菜');
+  }
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&document.getElementById('modal-root').innerHTML){document.getElementById('modal-root').innerHTML='';pending=null;return}
+  if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-act][tabindex="0"]')){e.preventDefault();e.target.click();return}
+  if(e.key==='Tab'&&document.getElementById('modal-root').innerHTML){
+    const f=[...document.querySelectorAll('#modal-root button,#modal-root input')].filter(x=>!x.disabled);
+    if(!f.length)return;const first=f[0],last=f[f.length-1];
+    if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}
+    else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}
   }
 });
 document.addEventListener('input',e=>{
