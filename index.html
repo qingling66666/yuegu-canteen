@@ -249,6 +249,7 @@ db.suggestions.forEach(s=>{s.state=s.state||'待评估'});
 if(!db.suggestions.length){db.suggestions=[{id:'seed_s1',name:'番茄牛腩',name2:'同学小美',text:'汤汁拌饭，不要太辣',time:now()},{id:'seed_s2',name:'椒盐鸡柳',name2:'李老师',text:'希望偶尔出现在晚餐窗口',time:now()}];db.sgRatings['seed_s1']={staff:4};}
 function save(){localStorage.setItem(KEY,JSON.stringify(db))}
 let currentUser=null;try{currentUser=JSON.parse(sessionStorage.getItem('canteen_user')||'null')}catch(e){}
+function isOwner(x){if(!currentUser||!x)return false;if(x.uid)return x.uid===currentUser.id;return x.name===currentUser.name||x.name2===currentUser.name}
 function defaultMeal(){const d=new Date(),t=d.getHours()*60+d.getMinutes();if(t>=720&&t<=780)return'lunch';if(t>=1080&&t<=1140)return'dinner';return t<780?'lunch':t<1080?'dinner':'lunch'}
 function mealNow(){const d=new Date(),t=d.getHours()*60+d.getMinutes();if(t>=720&&t<=780)return'lunch';if(t>=1080&&t<=1140)return'dinner';return null}
 function canRate(d){return !!d&&d.date<=DATES[0]&&d.status!=='soldout'}
@@ -273,7 +274,7 @@ function wInfo(code){return WCODE[code]||['·','—']}
 /* ---------- 视图 ---------- */
 function header(){
   const active=location.hash||'#/';
-  const links=[['#/','首页'],['#/feedback','意见箱'],['#/suggest','菜品投稿']];
+  const links=[['#/','首页'],['#/feedback','意见箱'],['#/suggest','菜品投稿'],['#/me','我的']];
   if(currentUser&&currentUser.role==='staff')links.push(['#/admin','菜单管理']);
   return '<header class="hd"><div class="wrap hd-in"><a class="logo" href="#/"><b>悦谷学习社区</b><small>CANTEEN SERVICE</small></a><nav>'+
     links.map(l=>'<a href="'+l[0]+'" class="'+(active===l[0]?'on':'')+'">'+l[1]+'</a>').join('')+
@@ -344,6 +345,26 @@ function suggestView(){
   '<section class="panel form"><h2 style="margin-top:0">投稿一道菜</h2><form id="sg-form"><label>菜名 *</label><input name="name" placeholder="比如：番茄牛腩" maxlength="30" required><label>简单描述（选填）</label><textarea name="text" placeholder="比如：汤汁拌饭，不要太辣" maxlength="150"></textarea><label class="check"><input type="checkbox" name="anon"> 匿名投稿（不显示昵称）</label><button class="btn" type="submit">提交投稿</button></form></section>'+
   '<section class="panel"><h2 style="margin-top:0">大家想吃的（'+list.length+'）</h2>'+(list.length?list.map(s=>{const r=sgRatingInfo(s.id),mine=currentUser?(db.sgRatings[s.id]||{})[currentUser.id]:0;return '<div class="item"><div class="meta"><b>'+esc(s.name)+' <span class="stag '+(s.state==='已采纳'?'ok':s.state==='暂不采纳'?'':'warn')+'">'+esc(s.state)+'</span></b><span>'+esc(s.name2)+' · '+esc(s.time)+'</span></div>'+(s.text?'<p>'+esc(s.text)+'</p>':'')+'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px"><span class="stars">'+(r.count?'★ '+r.avg.toFixed(1)+'（'+r.count+' 人打星）':'还没人打星')+'</span><span>'+[1,2,3,4,5].map(n=>'<button class="starbtn sm '+(mine>=n?'lit':'')+'" data-act="sg-rate" data-val="'+n+'" data-id="'+esc(s.id)+'">★</button>').join('')+'</span></div>'+(isStaff?'<div style="margin-top:6px"><button class="btn gray sm" data-act="cycle-sgstate" data-val="'+esc(s.id)+'">改状态</button></div>':'')+'</div>'}).join(''):'<div class="empty" style="padding:30px">还没有人投稿，你来确定第一道吧</div>')+'</section></div></main>';
 }
+function meView(){
+  if(!currentUser)return '<main class="wrap"><div class="empty" style="margin-top:50px">登录后查看你的收藏和参与记录<br><br><button class="btn ghost" data-act="login">登录</button></div></main>';
+  const favs=(db.favorites||[]).map(id=>db.menus.find(d=>d.id===id)).filter(Boolean);
+  const rates=Object.keys(db.ratings||{}).map(id=>({dish:db.menus.find(d=>d.id===id),score:(db.ratings[id]||{})[currentUser.id]})).filter(x=>x.dish&&x.score);
+  const comments=db.comments.filter(isOwner).slice().reverse();
+  const sgs=db.suggestions.filter(isOwner).slice().reverse();
+  const fbs=db.feedbacks.filter(isOwner).slice().reverse();
+  const dishName=id=>{const d=db.menus.find(x=>x.id===id);return d?d.name:'已下架菜品'};
+  const emptyBox=t=>'<div class="empty" style="padding:24px">'+t+'</div>';
+  const sgHtml=sgs.map(s=>{const r=sgRatingInfo(s.id);return '<div class="item"><div class="meta"><b>'+esc(s.name)+' <span class="stag '+(s.state==='已采纳'?'ok':s.state==='暂不采纳'?'':'warn')+'">'+esc(s.state)+'</span></b><span>'+esc(s.time)+'</span></div>'+(s.text?'<p>'+esc(s.text)+'</p>':'')+'<p class="muted">'+(r.count?'★ '+r.avg.toFixed(1)+'（'+r.count+' 人打星）':'还没人打星')+'</p><div class="actions" style="margin-top:8px"><button class="btn gray sm" data-act="go-suggest">查看投稿</button><button class="btn gray sm" data-act="del-suggest" data-val="'+esc(s.id)+'">删除</button></div></div>'}).join('');
+  const fbHtml=fbs.map(f=>'<div class="item"><div class="meta"><b>意见 · '+esc(f.kind)+' <span class="stag '+(f.state==='已回复'?'ok':'warn')+'">'+esc(f.state)+'</span></b><span>'+esc(f.time)+'</span></div><p>'+esc(f.text)+'</p>'+(f.reply?'<div class="reply">食堂回复：'+esc(f.reply)+'</div>':'')+'<div class="actions" style="margin-top:8px"><button class="btn gray sm" data-act="go-feedback">查看意见箱</button><button class="btn gray sm" data-act="del-feedback" data-val="'+esc(f.id)+'">删除</button></div></div>').join('');
+  return '<main class="wrap"><div class="hero"><div><span class="eyebrow">MY SPACE</span><h1>我的</h1><p class="sub">'+esc(currentUser.name)+(currentUser.role==='staff'?' · 工作人员':'')+' · 你的参与记录都在这里</p></div><p class="sub">只能管理自己发布的内容</p></div>'+
+  '<div class="stats"><div><b>'+favs.length+'</b><span>收藏菜品</span></div><div><b>'+rates.length+'</b><span>打过分</span></div><div><b>'+comments.length+'</b><span>我的评论</span></div><div><b>'+(sgs.length+fbs.length)+'</b><span>投稿与意见</span></div></div>'+
+  '<div class="detail">'+
+  '<section class="panel"><h2 style="margin-top:0">我的收藏（'+favs.length+'）</h2>'+(favs.length?favs.map(d=>'<div class="item"><div class="meta"><b>'+esc(d.name)+'</b><span>'+esc(dateLabel(d.date))+' · '+MEALS[d.meal]+'</span></div><div class="actions" style="margin-top:8px"><button class="btn gray sm" data-act="go-dish" data-val="'+esc(d.id)+'">查看菜品</button><button class="btn gray sm" data-act="fav" data-val="'+esc(d.id)+'">取消收藏</button></div></div>').join(''):emptyBox('还没有收藏菜品，去首页点 ♡ 收藏吧'))+'</section>'+
+  '<section class="panel"><h2 style="margin-top:0">我的评分（'+rates.length+'）</h2>'+(rates.length?rates.map(r=>'<div class="item"><div class="meta"><b>'+esc(r.dish.name)+'</b><span class="stars">'+starStr(r.score)+' '+r.score+' 星</span></div><div class="actions" style="margin-top:8px"><button class="btn gray sm" data-act="go-dish" data-val="'+esc(r.dish.id)+'">查看菜品</button><button class="btn gray sm" data-act="del-rate" data-val="'+esc(r.dish.id)+'">取消评分</button></div></div>').join(''):emptyBox('还没有打过分'))+'</section>'+
+  '<section class="panel"><h2 style="margin-top:0">我的评论（'+comments.length+'）</h2>'+(comments.length?comments.map(c=>'<div class="item"><div class="meta"><b>'+esc(dishName(c.dishId))+'</b><span>'+esc(c.time)+'</span></div><p>'+esc(c.text)+'</p><div class="actions" style="margin-top:8px"><button class="btn gray sm" data-act="go-dish" data-val="'+esc(c.dishId)+'">查看菜品</button><button class="btn gray sm" data-act="del-comment" data-val="'+esc(c.id)+'">删除</button></div></div>').join(''):emptyBox('还没有发表过评论'))+'</section>'+
+  '<section class="panel"><h2 style="margin-top:0">我的投稿与意见（'+(sgs.length+fbs.length)+'）</h2>'+((sgs.length||fbs.length)?sgHtml+fbHtml:emptyBox('还没有投稿或意见'))+'</section>'+
+  '</div></main>';
+}
 function adminView(){
   if(!currentUser||currentUser.role!=='staff')return '<main class="wrap"><div class="empty" style="margin-top:50px">这里只有食堂工作人员能进。<br><br><button class="btn ghost" data-act="login">工作人员登录</button></div></main>';
   const list=db.menus.filter(m=>m.date===ui.date&&m.meal===ui.meal);
@@ -360,6 +381,7 @@ function render(){
   if(h.startsWith('#/dish/'))body=dishView(decodeURIComponent(h.slice(7)));
   else if(h==='#/feedback')body=feedbackView();
   else if(h==='#/suggest')body=suggestView();
+  else if(h==='#/me')body=meView();
   else if(h==='#/admin')body=adminView();
   else body=homeView();
   document.getElementById('app').innerHTML=header()+body+'<footer>校园食堂服务 · 图片来源 Pexels · © 2026 悦谷学习社区</footer>';
@@ -381,6 +403,9 @@ document.addEventListener('click',e=>{
   else if(a==='clear-filters'){ui.q='';ui.sort='default';ui.high=ui.mild=ui.veg=ui.fav=false;render()}
   else if(a==='fav'){const arr=db.favorites||[],i=arr.indexOf(v);if(i>=0){arr.splice(i,1);toast('已取消收藏')}else{arr.push(v);toast('已收藏这道菜')}save();render()}
   else if(a==='dish'){location.hash='#/dish/'+encodeURIComponent(v)}
+  else if(a==='go-dish'){location.hash='#/dish/'+encodeURIComponent(v)}
+  else if(a==='go-suggest'){location.hash='#/suggest'}
+  else if(a==='go-feedback'){location.hash='#/feedback'}
   else if(a==='back'){location.hash='#/'}
   else if(a==='login'){loginModal()}
   else if(a==='close'){document.getElementById('modal-root').innerHTML='';pending=null}
@@ -400,6 +425,18 @@ document.addEventListener('click',e=>{
   else if(a==='sg-rate'){
     const id=t.dataset.id;
     requireAuth(()=>{db.sgRatings[id]=db.sgRatings[id]||{};db.sgRatings[id][currentUser.id]=+v;save();render();toast('打星成功，谢谢反馈！')});
+  }
+  else if(a==='del-rate'){
+    requireAuth(()=>{const r=db.ratings[v]||{};delete r[currentUser.id];if(!Object.keys(r).length)delete db.ratings[v];save();render();toast('已取消评分')});
+  }
+  else if(a==='del-comment'){
+    requireAuth(()=>{const c=db.comments.find(x=>x.id===v);if(!isOwner(c)){toast('只能删除自己的内容');return}db.comments=db.comments.filter(x=>x.id!==v);save();render();toast('评论已删除')});
+  }
+  else if(a==='del-suggest'){
+    requireAuth(()=>{const s=db.suggestions.find(x=>x.id===v);if(!isOwner(s)){toast('只能删除自己的内容');return}db.suggestions=db.suggestions.filter(x=>x.id!==v);delete db.sgRatings[v];save();render();toast('投稿已删除')});
+  }
+  else if(a==='del-feedback'){
+    requireAuth(()=>{const f=db.feedbacks.find(x=>x.id===v);if(!isOwner(f)){toast('只能删除自己的内容');return}db.feedbacks=db.feedbacks.filter(x=>x.id!==v);save();render();toast('意见已删除')});
   }
   else if(a==='del'){db.menus=db.menus.filter(m=>m.id!==v);save();render();toast('已从菜单移除')}
   else if(a==='cycle-status'){
@@ -443,15 +480,15 @@ document.addEventListener('submit',e=>{
     const text=(d.get('text')||'').trim();if(!text)return;
     const dish=db.menus.find(x=>x.id===f.dataset.id);
     if(!canRate(dish)){toast('这道菜现在不能评论');return}
-    requireAuth(()=>{db.comments.push({id:'c'+Date.now(),dishId:f.dataset.id,name:d.get('anon')?'匿名用户':currentUser.name,text:text,time:now()});save();render();toast('评论成功')});
+    requireAuth(()=>{db.comments.push({id:'c'+Date.now(),uid:currentUser.id,dishId:f.dataset.id,name:d.get('anon')?'匿名用户':currentUser.name,text:text,time:now()});save();render();toast('评论成功')});
   }
   else if(f.id==='fb-form'){
     const text=(d.get('text')||'').trim();if(!text)return;
-    requireAuth(()=>{db.feedbacks.push({id:'f'+Date.now(),name:d.get('anon')?'匿名用户':currentUser.name,kind:d.get('kind')||'其他',text:text,state:'待处理',reply:'',time:now()});save();render();toast('已收到，感谢你的意见！')});
+    requireAuth(()=>{db.feedbacks.push({id:'f'+Date.now(),uid:currentUser.id,name:d.get('anon')?'匿名用户':currentUser.name,kind:d.get('kind')||'其他',text:text,state:'待处理',reply:'',time:now()});save();render();toast('已收到，感谢你的意见！')});
   }
   else if(f.id==='sg-form'){
     const name=(d.get('name')||'').trim();if(!name)return;
-    requireAuth(()=>{db.suggestions.push({id:'s'+Date.now(),name:name,name2:d.get('anon')?'匿名用户':currentUser.name,text:(d.get('text')||'').trim(),time:now()});save();render();toast('投稿成功，收到你的心愿菜啦！')});
+    requireAuth(()=>{db.suggestions.push({id:'s'+Date.now(),uid:currentUser.id,name:name,name2:d.get('anon')?'匿名用户':currentUser.name,text:(d.get('text')||'').trim(),time:now()});save();render();toast('投稿成功，收到你的心愿菜啦！')});
   }
   else if(f.id==='ad-form'){
     if(!currentUser||currentUser.role!=='staff'){toast('仅食堂工作人员可用');return}
