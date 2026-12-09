@@ -74,17 +74,6 @@ h1{font-size:32px;margin:0 0 6px;letter-spacing:1px}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
 .chip{padding:5px 14px;border-radius:6px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:13px;color:var(--sub)}
 .chip.on{border-color:var(--accent);color:var(--accent);background:var(--accent-soft);font-weight:700}
-.pick-bar{display:flex;align-items:center;gap:12px;margin:0 0 16px;padding:12px 14px;background:#FCFAF5;border:1px solid #E8DFCC;border-left:3px solid var(--star);border-radius:8px}
-.pick-bar .muted{font-size:12px}
-.pick-btn{background:var(--gold);border-color:var(--gold);white-space:nowrap}
-.pick-btn:hover{background:#63491A}
-.pick-result{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:16px;margin:0 0 18px;padding:14px;background:var(--card);border:1px solid var(--line);border-left:3px solid var(--star);border-radius:8px;box-shadow:var(--shadow);animation:rise .25s ease both}
-.pick-txt{min-width:0}
-.pick-txt h2{margin:2px 0 3px;font-size:20px}
-.pick-txt .eyebrow{color:var(--gold);margin-bottom:2px}
-.pick-txt p{margin:2px 0;font-size:13px}
-.pick-txt .reason{color:var(--accent-dark);font-weight:600}
-.pick-actions{display:flex;gap:8px;align-items:center}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(228px,1fr));gap:16px;counter-reset:dish}
 .card{background:var(--card);border:1px solid var(--line);border-top:2px solid #C9D8D2;border-radius:8px;overflow:hidden;cursor:pointer;box-shadow:var(--shadow);transition:.15s;position:relative;counter-increment:dish;animation:rise .3s ease both}
 .card:nth-child(2){animation-delay:.03s}.card:nth-child(3){animation-delay:.06s}.card:nth-child(4){animation-delay:.09s}
@@ -172,12 +161,6 @@ footer{border-top:1px solid var(--line);text-align:center;padding:20px;color:var
   #dish-sort{width:100%}
   .chips{gap:6px;margin-bottom:14px}
   .chip{padding:6px 12px}
-  .pick-bar{padding:10px 12px;gap:8px;flex-wrap:wrap}
-  .pick-bar .muted{width:100%}
-  .pick-result{grid-template-columns:1fr;gap:10px;padding:12px}
-  .pick-txt h2{font-size:17px}
-  .pick-actions{grid-column:1/-1;width:100%}
-  .pick-actions .btn{flex:1}
   .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
   .card-b{padding:10px}
   .card h3{font-size:14px}
@@ -273,7 +256,7 @@ function prefChips(list,selected,kind){return list.map(x=>'<button class="chip '
 function defaultMeal(){const d=new Date(),t=d.getHours()*60+d.getMinutes();if(t>=720&&t<=780)return'lunch';if(t>=1080&&t<=1140)return'dinner';return t<780?'lunch':t<1080?'dinner':'lunch'}
 function mealNow(){const d=new Date(),t=d.getHours()*60+d.getMinutes();if(t>=720&&t<=780)return'lunch';if(t>=1080&&t<=1140)return'dinner';return null}
 function canRate(d){return !!d&&d.date===TODAY&&d.status!=='soldout'}
-const ui={date:(isWeekend(TODAY)?DATES.find(d=>d>=TODAY&&!isWeekend(d)):TODAY),meal:defaultMeal(),cat:'全部',q:'',sort:'default',high:false,mild:false,veg:false,pick:''};
+const ui={date:(isWeekend(TODAY)?DATES.find(d=>d>=TODAY&&!isWeekend(d)):TODAY),meal:defaultMeal(),cat:'全部',q:'',sort:'default',high:false,mild:false,veg:false};
 
 /* ---------- 天气（Open-Meteo 免密钥；失败时用冬季示例） ---------- */
 let weather=null;
@@ -328,30 +311,6 @@ function visibleList(){
   if(ui.sort==='rating')list.sort((a,b)=>ratingInfo(b.id).avg-ratingInfo(a.id).avg);
   return list;
 }
-function pickDish(){
-  const pool=visibleList().filter(d=>d.status!=='soldout');
-  if(!pool.length){toast('当前筛选里没有可选菜品，换个条件试试');return}
-  const choices=pool.length>1&&ui.pick?pool.filter(d=>d.id!==ui.pick):pool;
-  const d=choices[Math.floor(Math.random()*choices.length)];
-  ui.pick=d.id;render();
-  const again=document.getElementById('pick-again');if(again)again.focus();
-  toast('就它了：'+d.name);
-}
-function pickPanel(){
-  if(!ui.pick)return '';
-  const d=visibleList().find(x=>x.id===ui.pick);if(!d)return '';
-  const a=ratingInfo(d.id),reasons=[];
-  if(a.count>=3&&a.avg>=4)reasons.push('大家评分高');
-  if((d.tags||[]).some(t=>/辣/.test(String(t))))reasons.push('想吃辣就选它');
-  else reasons.push('不辣更稳妥');
-  if(d.status==='low')reasons.push('库存紧张，先拿');
-  if(!reasons.length)reasons.push('今天有供应');
-  return '<section class="pick-result" id="pick-result" aria-live="polite" aria-label="帮我选结果">'+
-    '<div class="pick-txt"><span class="eyebrow">PICK FOR YOU</span><h2>'+esc(d.name)+'</h2>'+
-    '<p class="muted">'+esc(d.cat)+' · '+dateLabel(ui.date)+' '+MEALS[ui.meal]+' · '+(a.count?'平均 '+a.avg.toFixed(1)+' 星（'+a.count+' 人评分）':'还没人评分')+'</p>'+
-    '<p class="reason">'+reasons.join(' · ')+'</p></div>'+
-    '<div class="pick-actions"><button class="btn sm" id="pick-again" data-act="pick-again">再抽一次</button><button class="btn ghost sm" data-act="go-dish" data-val="'+esc(d.id)+'">看详情</button></div></section>';
-}
 function homeView(){
   const list=visibleList();
   const dayList=db.menus.filter(m=>m.date===ui.date&&m.meal===ui.meal);
@@ -367,7 +326,6 @@ function homeView(){
   '<div class="chips" role="group" aria-label="菜品分类">'+CATS.map(c=>'<button class="chip '+(ui.cat===c?'on':'')+'" data-act="cat" data-val="'+c+'" aria-pressed="'+(ui.cat===c)+'">'+c+'</button>').join('')+'</div>'+
   '<div class="toolbar"><div class="search-wrap"><span class="search-ico" aria-hidden="true">⌕</span><input id="dish-search" type="search" placeholder="搜菜名或标签，比如：番茄、素食" aria-label="搜索菜品名称或标签" value="'+esc(ui.q)+'"></div><select id="dish-sort" aria-label="菜品排序方式"><option value="default" '+(ui.sort==='default'?'selected':'')+'>默认顺序</option><option value="rating" '+(ui.sort==='rating'?'selected':'')+'>评分最高优先</option></select></div>'+
   '<div class="chips" role="group" aria-label="快捷筛选">'+filters.map(f=>'<button class="chip '+(ui[f[0]]?'on':'')+'" data-act="filter" data-val="'+f[0]+'" aria-pressed="'+ui[f[0]]+'">'+f[1]+'</button>').join('')+(filtered?'<button class="chip" data-act="clear-filters">清除筛选</button>':'')+'</div>'+
-  (!isWeekend(ui.date)&&list.length?'<div class="pick-bar"><button class="btn pick-btn" data-act="pick">帮我选一道</button><span class="muted">在你当前筛选的菜里随机挑，已售罄的不会被选中</span></div>':'')+pickPanel()+
   (isWeekend(ui.date)?'<div class="empty">周末不供餐<br><span class="muted">请选择上方工作日查看菜单</span></div>':(list.length?'<div class="grid">'+list.map(dishCard).join('')+'</div>':'<div class="empty">'+(filtered?'没有找到符合条件的菜，换个关键词或清除筛选':'这顿饭这个分类还没有菜，换个分类或餐次看看')+'</div>'))+'</main>';
 }
 function dishView(id){
@@ -456,12 +414,11 @@ document.addEventListener('click',e=>{
   const t=e.target.closest('[data-act]');if(!t)return;
   const a=t.dataset.act,v=t.dataset.val;
   if(a==='skip-main'){const m=document.getElementById('main-content');if(m){m.focus();m.scrollIntoView()}}
-  else if(a==='date'){ui.date=v;ui.pick='';render()}
-  else if(a==='meal'){ui.meal=v;ui.pick='';render()}
-  else if(a==='cat'){ui.cat=v;ui.pick='';render()}
-  else if(a==='filter'){ui[v]=!ui[v];ui.pick='';render()}
-  else if(a==='clear-filters'){ui.q='';ui.sort='default';ui.high=ui.mild=ui.veg=false;ui.pick='';render()}
-  else if(a==='pick'||a==='pick-again'){pickDish()}
+  else if(a==='date'){ui.date=v;render()}
+  else if(a==='meal'){ui.meal=v;render()}
+  else if(a==='cat'){ui.cat=v;render()}
+  else if(a==='filter'){ui[v]=!ui[v];render()}
+  else if(a==='clear-filters'){ui.q='';ui.sort='default';ui.high=ui.mild=ui.veg=false;render()}
   else if(a==='pref'){
     if(!currentUser){toast('请先登录');return}
     const p=myPref(),kind=t.dataset.kind;
@@ -531,13 +488,13 @@ document.addEventListener('keydown',e=>{
 });
 document.addEventListener('input',e=>{
   if(e.target.id==='dish-search'){
-    ui.q=e.target.value.trim();ui.pick='';render();
+    ui.q=e.target.value.trim();render();
     const el=document.getElementById('dish-search');
     if(el){el.focus();el.setSelectionRange(el.value.length,el.value.length)}
   }
 });
 document.addEventListener('change',e=>{
-  if(e.target.id==='dish-sort'){ui.sort=e.target.value;ui.pick='';render()}
+  if(e.target.id==='dish-sort'){ui.sort=e.target.value;render()}
 });
 document.addEventListener('submit',e=>{
   e.preventDefault();const f=e.target,d=new FormData(f);
