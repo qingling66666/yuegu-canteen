@@ -114,18 +114,9 @@ h3{margin:0;font-size:17px}
 .guide h2{margin:0 0 6px;font-size:16px}
 .guide ol{margin:8px 0 10px;padding-left:20px;color:var(--sub);font-size:13px;line-height:1.9}
 .guide .guide-actions{display:flex;gap:8px;flex-wrap:wrap}
-.crowd{padding:15px 18px;margin-bottom:20px;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow)}
-.crowd .crowd-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
-.crowd h2{margin:0;font-size:16px}
-.crowd .crowd-opts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
-.crowd .crowd-opt{padding:11px 6px;border:1px solid var(--line);border-radius:6px;background:#fff;cursor:pointer;text-align:center;font-size:13px;color:var(--sub);transition:.15s}
-.crowd .crowd-opt:hover{border-color:var(--accent)}
-.crowd .crowd-opt.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-dark);font-weight:700}
-.crowd .crowd-opt .ci{display:block;font-size:17px;margin-bottom:2px}
-.crowd .crowd-sum{font-size:12px;color:var(--sub);line-height:1.6}
-.crowd .crowd-bar{display:flex;height:8px;border-radius:999px;overflow:hidden;margin-top:8px;background:#E8EDEA}
-.crowd .crowd-bar i{display:block;height:100%}
-.crowd .crowd-bar .b1{background:#C0654E}.crowd .crowd-bar .b2{background:#C9A03E}.crowd .crowd-bar .b3{background:#4E8A66}
+.badge{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#B35643;color:#fff;font-size:11px;line-height:1;vertical-align:middle;margin-left:3px}
+.sg-notice{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:20px;padding:12px 16px;background:var(--accent-soft);border:1px solid #CDE0D8;border-left:3px solid var(--accent);border-radius:8px;font-size:13px;color:var(--accent-dark)}
+.item.newfb{border-left:3px solid #B35643;padding-left:12px}
 .reply{background:#F4F8F6;border-left:2px solid var(--accent);padding:8px 10px;border-radius:4px;margin-top:8px;font-size:13px}
 .stars{color:var(--gold);font-size:12px;white-space:nowrap}
 .hint{color:var(--sub);font-size:12px;margin:8px 0 0}
@@ -196,8 +187,7 @@ footer{border-top:1px solid var(--line);text-align:center;padding:20px;color:var
   .chip{padding:6px 12px}
   .guide{padding:13px 14px}
   .guide ol{padding-left:18px}
-  .crowd{padding:13px 14px}
-  .crowd .crowd-opts{gap:6px}
+  .sg-notice{padding:10px 12px;font-size:12px}
   .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
   .card-b{padding:10px}
   .card h3{font-size:14px}
@@ -283,11 +273,11 @@ db.menus=(db.menus||[]).filter(m=>DATES.includes(m.date)&&!isWeekend(m.date));
 if(!db.menus.length)db.menus=seedMenus();
 db.menus.forEach(m=>{m.status=m.status||'ok';m.tags=m.tags||[]});
 delete db.favorites;
-db.ratings=db.ratings||{};db.sgRatings=db.sgRatings||{};db.preferences=db.preferences||{};db.comments=db.comments||[];db.feedbacks=db.feedbacks||[];db.suggestions=db.suggestions||[];db.crowd=db.crowd||{};db.guide=db.guide||{};
+db.ratings=db.ratings||{};db.sgRatings=db.sgRatings||{};db.preferences=db.preferences||{};db.comments=db.comments||[];db.feedbacks=db.feedbacks||[];db.suggestions=db.suggestions||[];db.guide=db.guide||{};
 db.users=db.users||{};
 Object.keys(DEMO_USERS).forEach(k=>{if(!db.users[k])db.users[k]={id:k,name:DEMO_USERS[k].name,role:DEMO_USERS[k].role,password:'123456',builtin:true}});
 db.feedbacks.forEach(f=>{f.reply=f.reply||'';f.state=f.state||'待处理';f.kind=f.kind||'其他'});
-db.suggestions.forEach(s=>{s.state=s.state||'待评估'});
+db.suggestions.forEach(s=>{s.state=s.state||'待评估';s.reply=s.reply||'';s.replyAt=s.replyAt||'';if(s.reply&&s.read===undefined)s.read=false});
 if(!db.suggestions.length){db.suggestions=[{id:'seed_s1',name:'番茄牛腩',name2:'同学小美',text:'汤汁拌饭，不要太辣',date:TODAY,time:now()},{id:'seed_s2',name:'椒盐鸡柳',name2:'李老师',text:'希望偶尔出现在晚餐窗口',date:TODAY,time:now()}];db.sgRatings['seed_s1']={staff:[4]};}
 Object.keys(db.sgRatings).forEach(sid=>{const r=db.sgRatings[sid]||{};Object.keys(r).forEach(uid=>{const x=r[uid];if(typeof x==='number'&&x>=1&&x<=5)r[uid]=[x];else if(!Array.isArray(x)||!x.length)delete r[uid]});db.sgRatings[sid]=r});
 function save(){localStorage.setItem(KEY,JSON.stringify(db))}
@@ -322,23 +312,18 @@ function prefAlertHtml(d,big){
   const w=prefWarnings(d);if(!w.length)return'';
   return '<div class="pref-alert"'+(big?'':' aria-hidden="true"')+'><b>'+(big?'⚠ 与你有关：':'⚠ ')+'</b>'+w.map(x=>'<span class="pa-chip">'+esc(x)+'</span>').join('')+'<span>仅供参考，过敏请以食堂公示配料为准</span></div>';
 }
-/* ---------- 今日拥挤度 ---------- */
-const CROWD_LEVELS=[['low','◌','空闲'],['mid','◐','适中'],['high','●','拥挤']];
-function crowdInfo(date,meal){
-  const votes=db.crowd[date+'_'+meal]||{},cnt={low:0,mid:0,high:0};
-  Object.keys(votes).forEach(u=>{if(cnt[votes[u]]!==undefined)cnt[votes[u]]++});
-  const total=cnt.low+cnt.mid+cnt.high;
-  return{votes,cnt,total,mine:currentUser?votes[currentUser.id]:''};
+/* ---------- 投稿反馈提醒 ---------- */
+/* 未读反馈：投稿人本人、食堂已写回复、且尚未标记为已读 */
+function sgUnreadList(){
+  if(!currentUser)return[];
+  return db.suggestions.filter(s=>isOwner(s)&&s.reply&&!s.read);
 }
-function crowdPanel(){
-  const info=crowdInfo(ui.date,ui.meal),c=info.cnt,t=info.total;
-  const advice=!t?'还没人反馈，投一票帮大家参考':(c.high>c.low+c.mid?'现在比较挤，建议错峰或打包':(c.low>=c.mid&&c.low>=c.high?'现在比较空，可以直接去':'人流适中，正常前往即可'));
-  const can=ui.date===TODAY;
-  return '<section class="crowd" aria-label="这一餐有多挤"><div class="crowd-head"><h2>这一餐有多挤？ <span class="muted" style="font-weight:400;font-size:12px">'+dateLabel(ui.date)+' '+MEALS[ui.meal]+'</span></h2><span class="muted" style="font-size:12px">'+(t?t+' 人反馈 · 匿名聚合':'暂无反馈')+'</span></div>'+
-  '<p class="crowd-sum">'+advice+'</p>'+
-  (t?'<div class="crowd-bar" role="img" aria-label="空闲 '+c.low+' 人，适中 '+c.mid+' 人，拥挤 '+c.high+' 人">'+CROWD_LEVELS.map((x,i)=>'<i class="b'+(i+1)+'" style="width:'+(c[x[0]]/t*100)+'%"></i>').join('')+'</div>':'')+
-  '<div class="crowd-opts" role="group" aria-label="投票这一餐的拥挤程度">'+CROWD_LEVELS.map(x=>'<button class="crowd-opt '+(info.mine===x[0]?'on':'')+'" data-act="crowd" data-val="'+x[0]+'" aria-pressed="'+(info.mine===x[0])+'"><span class="ci" aria-hidden="true">'+x[1]+'</span>'+x[2]+(info.mine===x[0]?' · 你选的':'')+'</button>').join('')+'</div>'+
-  '<p class="muted" style="font-size:11px;margin:0">'+(can?'每人一票，可随时改票 · 只显示人数，不显示是谁':'只有当天可以投票，这里显示历史/预告反馈')+'</p></section>';
+function sgUnreadCount(){return sgUnreadList().length}
+/* 首页横幅：提醒投稿人查看食堂反馈 */
+function sgNotice(){
+  const n=sgUnreadCount();
+  if(!n||location.hash&&location.hash!=='#/')return'';
+  return '<section class="sg-notice" role="status" aria-live="polite"><span>📩 你有 <b>'+n+'</b> 条菜品投稿收到食堂反馈，记得去看看</span><button class="btn sm" data-act="go-suggest">查看反馈 →</button></section>';
 }
 /* ---------- 首次使用引导 ---------- */
 function guideKey(){return currentUser?currentUser.id:'guest'}
@@ -381,7 +366,7 @@ function wInfo(code){return WCODE[code]||['·','—']}
 function header(){
   const active=location.hash||'#/';
   const links=[['#/','首页'],['#/feedback','意见箱']];
-  if(!isStaffRole())links.push(['#/suggest','菜品投稿']);
+  if(!isStaffRole())links.push(['#/suggest','菜品投稿'+(sgUnreadCount()?' <span class="badge" aria-label="'+sgUnreadCount()+' 条新反馈">'+sgUnreadCount()+'</span>':'')]);
   links.push(['#/me','我的']);
   if(currentUser&&isStaffRole())links.push(['#/admin',currentUser.role==='admin'?'管理后台':'菜单管理']);
   return '<header class="hd"><div class="wrap hd-in"><a class="logo" href="#/" aria-label="悦谷学习社区首页"><b>悦谷学习社区</b><small>CANTEEN SERVICE</small></a><nav aria-label="主导航">'+
@@ -408,14 +393,21 @@ function sortedSuggestions(){
     return String(b.time||'').localeCompare(String(a.time||''));
   });
 }
+function sgFeedbackHtml(s){
+  if(!s.reply)return'';
+  const unread=isOwner(s)&&!s.read;
+  return '<div class="reply"><b>食堂反馈</b> '+(s.replyAt?'<span class="muted">· '+esc(s.replyAt)+'</span> ':'')+(unread?'<span class="stag warn">新</span> ':'')+esc(s.reply)+
+    (unread?'<div style="margin-top:8px"><button class="btn ghost sm" data-act="read-sg" data-val="'+esc(s.id)+'">知道了，标记已读</button></div>':'')+'</div>';
+}
 function suggestItems(list){
   return list.map(s=>{
     const r=sgRatingInfo(s.id),mineAr=sgMy(s),mine=mineAr.length?mineAr[mineAr.length-1]:0,left=sgLeft(s),staff=isStaffRole();
+    const unread=isOwner(s)&&s.reply&&!s.read;
     const note=staff?('工作人员打星不限次数'+(mineAr.length?' · 你打过 '+mineAr.length+' 次':'')):(left>0?('你还可以打 '+left+' 次（每人每菜最多 3 次）'+(mineAr.length?'，已打 '+mineAr.length+' 次':'')):'你的 3 次打星机会已用完');
-    return '<div class="item"><div class="meta"><b>'+esc(s.name)+' <span class="stag '+(s.state==='已采纳'?'ok':s.state==='暂不采纳'?'':'warn')+'">'+esc(s.state)+'</span> <span class="stag info">'+(r.count?'★ '+r.avg.toFixed(1)+' · '+r.count+' 人打星':'暂未打星')+'</span></b><span>投稿日期：'+esc(s.date||s.time)+'</span></div>'+
-    '<p>'+whoHtml({name:s.name2,uid:s.uid,anon:s.name2==='匿名用户'})+'</p>'+(s.text?'<p>'+esc(s.text)+'</p>':'')+
+    return '<div class="item'+(unread?' newfb':'')+'"><div class="meta"><b>'+esc(s.name)+' <span class="stag '+(s.state==='已采纳'?'ok':s.state==='暂不采纳'?'':'warn')+'">'+esc(s.state)+'</span> <span class="stag info">'+(r.count?'★ '+r.avg.toFixed(1)+' · '+r.count+' 人打星':'暂未打星')+'</span></b><span>投稿日期：'+esc(s.date||s.time)+'</span></div>'+
+    '<p>'+whoHtml({name:s.name2,uid:s.uid,anon:s.name2==='匿名用户'})+'</p>'+(s.text?'<p>'+esc(s.text)+'</p>':'')+sgFeedbackHtml(s)+
     '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap"><span class="sg-note">'+note+'</span><span role="group" aria-label="给'+esc(s.name)+'打星">'+[1,2,3,4,5].map(n=>'<button class="starbtn sm '+((mine||0)>=n?'lit':'')+'" data-act="sg-rate" data-val="'+n+'" data-id="'+esc(s.id)+'" '+(left<=0?'disabled title="打星机会已用完"':'')+' aria-label="给'+esc(s.name)+'打 '+n+' 星" aria-pressed="'+((mine||0)===n)+'">★</button>').join('')+'</span></div>'+
-    (staff?'<div style="margin-top:6px"><button class="btn gray sm" data-act="cycle-sgstate" data-val="'+esc(s.id)+'">改状态</button></div>':'')+'</div>';
+    (staff?'<div style="margin-top:6px"><button class="btn gray sm" data-act="open-sg-feedback" data-val="'+esc(s.id)+'">'+(s.reply?'修改反馈':'处理并反馈')+'</button></div>':'')+'</div>';
   }).join('');
 }
 function starStr(n){const k=Math.round(n);return '★'.repeat(k)+'☆'.repeat(5-k)}
@@ -449,9 +441,8 @@ function homeView(){
   const filters=[['high','高分 ≥4'],['mild','不辣'],['veg','素食']];
   return '<main class="wrap" id="main-content" tabindex="-1"><div class="hero"><div><span class="eyebrow">TODAY · CAMPUS CANTEEN</span><h1>悦谷学习社区</h1><p class="sub">'+dateLabel(TODAY)+' · 冬季 · 今日菜单已更新 · '+(mealNow()?'<span class="dot ok"></span>正在供餐':'<span class="dot"></span>当前非供餐时间，可看菜单预告')+'</p></div><p class="sub">'+dateLabel(ui.date)+' · '+MEALS[ui.meal]+'</p></div>'+
   '<div class="stats"><div><b>'+dayList.length+'</b><span>本餐菜品</span></div><div><b>'+(avg?avg.toFixed(1):'—')+'</b><span>平均评分</span></div><div><b>'+commentCount+'</b><span>真实评价</span></div><div><b>'+(db.feedbacks.length+db.suggestions.length)+'</b><span>意见与投稿</span></div></div>'+
-  guidePanel()+
+  guidePanel()+sgNotice()+
   '<p class="sec-title">前后 7 天 · 日期与天气 <span class="muted" style="font-weight:400">（佛山，今天居中，点击日期查看菜单）</span></p><div class="week" id="week-strip">'+weekCards()+'</div>'+
-  crowdPanel()+
   '<div class="tabs" role="group" aria-label="餐次切换">'+Object.keys(MEALS).map(k=>'<button class="tab '+(ui.meal===k?'on':'')+'" data-act="meal" data-val="'+k+'" aria-pressed="'+(ui.meal===k)+'">'+MEALS[k]+'</button>').join('')+'</div>'+
   '<div class="chips" role="group" aria-label="菜品分类">'+CATS.map(c=>'<button class="chip '+(ui.cat===c?'on':'')+'" data-act="cat" data-val="'+c+'" aria-pressed="'+(ui.cat===c)+'">'+c+'</button>').join('')+'</div>'+
   '<div class="toolbar"><div class="search-wrap"><span class="search-ico" aria-hidden="true">⌕</span><input id="dish-search" type="search" placeholder="搜菜名或标签，比如：番茄、素食" aria-label="搜索菜品名称或标签" value="'+esc(ui.q)+'"></div><select id="dish-sort" aria-label="菜品排序方式"><option value="default" '+(ui.sort==='default'?'selected':'')+'>默认顺序</option><option value="rating" '+(ui.sort==='rating'?'selected':'')+'>评分最高优先</option></select></div>'+
@@ -485,8 +476,10 @@ function feedbackView(){
 function suggestView(){
   const staff=isStaffRole();
   const list=sortedSuggestions();
+  const unread=sgUnreadCount();
+  const notice=unread?'<div class="sg-notice" role="status"><span>📩 你有 <b>'+unread+'</b> 条投稿收到了食堂反馈，往下看带「新」标记的条目</span><button class="btn sm" data-act="read-all-sg">全部标为已读</button></div>':'';
   const form=staff?'':'<section class="panel form"><h2 style="margin-top:0">投稿一道菜</h2><form id="sg-form"><label>菜名 *</label><input name="name" placeholder="比如：番茄牛腩" maxlength="30" required><label>简单描述（选填）</label><textarea name="text" placeholder="比如：汤汁拌饭，不要太辣" maxlength="150"></textarea><label class="check"><input type="checkbox" name="anon"> 匿名投稿（不显示昵称）</label><button class="btn" type="submit">提交投稿</button></form></section>';
-  return '<main class="wrap" id="main-content" tabindex="-1"><h1>想吃的菜</h1><p class="sub" style="margin-bottom:22px">'+(staff?'食堂工作人员可在「菜单管理」里查看和管理大家的投稿':'告诉食堂你想吃什么，说不定下次就上桌了 · 登录后可以给大家的投稿打星')+'</p><div class="detail"'+(staff?' style="grid-template-columns:1fr"':'')+'>'+
+  return '<main class="wrap" id="main-content" tabindex="-1"><h1>想吃的菜</h1><p class="sub" style="margin-bottom:22px">'+(staff?'食堂工作人员可在「菜单管理」里查看和管理大家的投稿':'告诉食堂你想吃什么，说不定下次就上桌了 · 登录后可以给大家的投稿打星')+'</p>'+notice+'<div class="detail"'+(staff?' style="grid-template-columns:1fr"':'')+'>'+
   form+
   '<section class="panel"><h2 style="margin-top:0">大家想吃的（'+list.length+'） <span class="muted" style="font-weight:400;font-size:12px">按打星人数、星级从高到低</span></h2>'+(list.length?suggestItems(list):'<div class="empty" style="padding:30px">还没有人投稿，你来确定第一道吧</div>')+'</section></div></main>';
 }
@@ -499,7 +492,7 @@ function meView(){
   const pref=myPref(),prefCount=pref.allergies.length+pref.diets.length+(pref.spice?1:0);
   const dishName=id=>{const d=db.menus.find(x=>x.id===id);return d?d.name:'已下架菜品'};
   const emptyBox=t=>'<div class="empty" style="padding:24px">'+t+'</div>';
-  const sgHtml=sgs.map(s=>{const r=sgRatingInfo(s.id);return '<div class="item"><div class="meta"><b>'+esc(s.name)+' <span class="stag '+(s.state==='已采纳'?'ok':s.state==='暂不采纳'?'':'warn')+'">'+esc(s.state)+'</span></b><span>'+esc(s.time)+'</span></div>'+(s.text?'<p>'+esc(s.text)+'</p>':'')+'<p class="muted">'+(r.count?'★ '+r.avg.toFixed(1)+'（'+r.count+' 人打星）':'还没人打星')+'</p></div>'}).join('');
+  const sgHtml=sgs.map(s=>{const r=sgRatingInfo(s.id),unread=s.reply&&!s.read;return '<div class="item'+(unread?' newfb':'')+'"><div class="meta"><b>'+esc(s.name)+' <span class="stag '+(s.state==='已采纳'?'ok':s.state==='暂不采纳'?'':'warn')+'">'+esc(s.state)+'</span></b><span>'+esc(s.time)+'</span></div>'+(s.text?'<p>'+esc(s.text)+'</p>':'')+'<p class="muted">'+(r.count?'★ '+r.avg.toFixed(1)+'（'+r.count+' 人打星）':'还没人打星')+'</p>'+sgFeedbackHtml(s)+'</div>'}).join('');
   const fbHtml=fbs.map(f=>'<div class="item"><div class="meta"><b>意见 · '+esc(f.kind)+' <span class="stag '+(f.state==='已回复'?'ok':'warn')+'">'+esc(f.state)+'</span></b><span>'+esc(f.time)+'</span></div><p>'+esc(f.text)+'</p>'+(f.reply?'<div class="reply">食堂回复：'+esc(f.reply)+'</div>':'')+'</div>').join('');
   return '<main class="wrap" id="main-content" tabindex="-1"><div class="hero"><div><span class="eyebrow">MY SPACE</span><h1>我的</h1><p class="sub">'+esc(currentUser.name)+(currentUser.role==='staff'?' · 工作人员':(currentUser.role==='admin'?' · 管理员':''))+' · 偏好和参与记录都在这里</p></div><p class="sub">历史记录仅供浏览，不能修改过去发表过的内容</p></div>'+
   '<div class="stats"><div><b>'+rates.length+'</b><span>打过分</span></div><div><b>'+comments.length+'</b><span>我的评论</span></div><div><b>'+sgs.length+'</b><span>我的投稿</span></div><div><b>'+fbs.length+'</b><span>我的意见</span></div></div>'+
@@ -538,6 +531,15 @@ function adminView(){
 function loginModal(){
   document.getElementById('modal-root').innerHTML='<div class="mask"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="login-title"><button class="x" data-act="close" aria-label="关闭登录窗口">×</button><h2 id="login-title">登录后才能参与</h2><p class="muted">打分、评论、投稿和意见都需要登录；匿名只是不显示昵称。</p><label for="lg-u">账号</label><input id="lg-u" placeholder="学号 / 工号"><label for="lg-p">密码</label><input id="lg-p" type="password" placeholder="密码"><button class="btn" style="width:100%;margin-top:16px" data-act="do-login">登录</button><div class="demo">演示账号（密码均为 123456）<br><button class="btn ghost sm" data-act="fill" data-val="student">学生用户</button><button class="btn ghost sm" data-act="fill" data-val="staff">食堂工作人员</button><button class="btn ghost sm" data-act="fill" data-val="admin">管理员</button></div></div></div>';
   const f=document.getElementById('lg-u');if(f)f.focus();
+}
+function sgFeedbackModal(id){
+  const s=db.suggestions.find(x=>x.id===id);if(!s)return;
+  const states=['待评估','已采纳','暂不采纳'];
+  document.getElementById('modal-root').innerHTML='<div class="mask"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="sf-title"><button class="x" data-act="close" aria-label="关闭">×</button><h2 id="sf-title">处理投稿反馈</h2><p class="muted">菜品：'+esc(s.name)+' · 投稿人：'+esc(s.name2||'用户')+' · '+esc(s.date||s.time||'')+'</p>'+
+    '<label for="sgf-state">处理状态</label><select id="sgf-state">'+states.map(x=>'<option '+(s.state===x?'selected':'')+'>'+x+'</option>').join('')+'</select>'+
+    '<label for="sgf-reply">反馈说明（投稿人可见）</label><textarea id="sgf-reply" maxlength="200" placeholder="比如：这道菜已安排进下周菜单，谢谢建议！">'+esc(s.reply||'')+'</textarea>'+
+    '<button class="btn" style="width:100%;margin-top:16px" data-act="save-sg-feedback" data-val="'+esc(s.id)+'">保存并通知投稿人</button><p class="muted" style="margin-top:10px">保存后，投稿人登录即可在「菜品投稿」和首页看到反馈提醒。</p></div></div>';
+  const f=document.getElementById('sgf-reply');if(f)f.focus();
 }
 function render(){
   const h=location.hash||'#/';
@@ -588,10 +590,6 @@ document.addEventListener('click',e=>{
     const kind=t.dataset.kind,key=kind==='allergy'?'allergies':'diets',ck=kind==='allergy'?'customAllergies':'customDiets';
     const p=myPref();p[ck]=p[ck].filter(x=>x!==v);p[key]=p[key].filter(x=>x!==v);
     db.preferences[currentUser.id]=p;save();render();toast('已删除：'+v);
-  }
-  else if(a==='crowd'){
-    if(ui.date!==TODAY){toast('只能给今天这一餐投票');return}
-    requireAuth(()=>{db.crowd[ui.date+'_'+ui.meal]=db.crowd[ui.date+'_'+ui.meal]||{};db.crowd[ui.date+'_'+ui.meal][currentUser.id]=v;save();render();toast('已记录你的拥挤度反馈，只统计人数不显示是谁')});
   }
   else if(a==='close-guide'){db.guide[currentUser?currentUser.id:'guest']=true;save();render()}
   else if(a==='reset-guide'){delete db.guide[currentUser?currentUser.id:'guest'];save();location.hash='#/';render();toast('已重新打开使用引导')}
@@ -657,6 +655,30 @@ document.addEventListener('click',e=>{
     if(!isStaffRole()){toast('仅工作人员或管理员可用');return}
     const s=db.suggestions.find(x=>x.id===v);if(!s)return;
     const seq=['待评估','已采纳','暂不采纳'];s.state=seq[(seq.indexOf(s.state)+1)%3];save();render();toast('已标为「'+s.state+'」');
+  }
+  else if(a==='open-sg-feedback'){
+    if(!isStaffRole()){toast('仅工作人员或管理员可用');return}
+    sgFeedbackModal(v);
+  }
+  else if(a==='save-sg-feedback'){
+    if(!isStaffRole()){toast('仅工作人员或管理员可用');return}
+    const s=db.suggestions.find(x=>x.id===v);if(!s)return;
+    const st=document.getElementById('sgf-state'),rp=document.getElementById('sgf-reply');
+    s.state=st?st.value:s.state;
+    s.reply=rp?rp.value.trim():'';
+    s.replyAt=s.reply?now():'';
+    if(s.reply)s.read=false;
+    document.getElementById('modal-root').innerHTML='';pending=null;
+    save();render();toast(s.reply?'反馈已保存，投稿人登录后能看到提醒':'已更新处理状态');
+  }
+  else if(a==='read-sg'){
+    const s=db.suggestions.find(x=>x.id===v);if(!s)return;
+    if(!isOwner(s)){toast('只能标记自己的投稿');return}
+    s.read=true;save();render();toast('已标记为已读');
+  }
+  else if(a==='read-all-sg'){
+    db.suggestions.forEach(s=>{if(isOwner(s)&&s.reply)s.read=true});
+    save();render();toast('已全部标记为已读');
   }
   else if(a==='save-reply'){
     if(!isStaffRole()){toast('仅工作人员或管理员可用');return}
